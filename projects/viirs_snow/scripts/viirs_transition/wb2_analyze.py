@@ -24,7 +24,14 @@ FIG = f"{PROJ}/docs/viirs_transition_report_figures"
 S1, S3 = ["SY1", "SY2", "SY3"], ["SY4", "SY5", "SY6"]
 TERMS = ["dET", "dRunoff", "dStorage", "dFSW", "residual"]
 SEAS = {"SON": [1, 2, 3], "DJF": [4, 5, 6], "MAM": [7, 8, 9], "JJA": [10, 11, 0], "AMJ": [8, 9, 10]}  # month_idx: Aug=0
-rng = np.random.default_rng(7)
+RNG_MAIN, RNG_A = np.random.default_rng(7), np.random.default_rng(8)
+rng = RNG_MAIN
+
+
+def use(label):
+    """Aqua / J1 contrasts draw from their own stream so earlier CIs are unchanged."""
+    global rng
+    rng = RNG_A if W.IS_A.search(label) else RNG_MAIN
 
 
 def build(arms):
@@ -37,6 +44,11 @@ def build(arms):
           ("T_control", "OL", S3), ("TA_control", "OL", S3)]
     cc = [("C1", "T_control", "T_to_J2", S3), ("C2", "TA_control", "TA_to_J1J2", S3),
           ("C3", "MODIS_T", "MODIS_TA", SY_IDS), ("C4", "T_to_J2", "TA_to_J1J2", S3)]
+    ser |= {"A_control": series(arms, [("A_control", S3)]), "A_to_J1": series(arms, [("A_to_J1", S3)]),
+            "MODIS_A": series(arms, [("A_control", SY_IDS)]), "VIIRS_J1": series(arms, [("A_control", S1), ("A_to_J1", S3)])}
+    c0 += [("MODIS_A", "OL", SY_IDS), ("VIIRS_J1", "OL", SY_IDS), ("A_to_J1", "OL", S3)]
+    cc += [("C5", "A_control", "A_to_J1", S3), ("C6", "MODIS_T", "MODIS_A", SY_IDS), ("C7", "MODIS_A", "MODIS_TA", SY_IDS),
+           ("C8", "A_to_J1", "T_to_J2", S3), ("C9", "A_to_J1", "TA_to_J1J2", S3)]
     items = [(f"C0:{a}-{b}", a, b, sy) for a, b, sy in c0] + [(f"{c}:{a}-{b}", a, b, sy) for c, a, b, sy in cc]
     return ser, items
 
@@ -84,6 +96,7 @@ def main():
     # ---------------- (1) partition fractions and (2) soil-moisture response, per contrast and SY + pooled
     prow, srow = [], []
     for label, a, b, sy in items:
+        use(label)
         ds = {s: diff(ser[a], ser[b], s) for s in sy}
         ds["pooled"] = {k: np.nanmean([ds[s][k] for s in sy], 0) for k in ds[sy[0]] if k != "monthly"}
         ds["pooled"]["monthly"] = {k: np.nanmean([ds[s]["monthly"][k] for s in sy], 0) for k in ds[sy[0]]["monthly"]}
@@ -102,10 +115,11 @@ def main():
     # SFMC is not in diff()['monthly']; compute directly from the monthly means
     srow = [r for r in srow if r["var"] == "RZMC"]
     for label, a, b, sy in items:
+        use(label)
         for sid in sy + ["pooled"]:
-            use = sy if sid == "pooled" else [sid]
+            yrs_ = sy if sid == "pooled" else [sid]
             for sname, mi in list(SEAS.items()) + [("year", list(range(12)))]:
-                x = np.nanmean([np.nanmean(ser[a][s]["m_SFMC"][mi] - ser[b][s]["m_SFMC"][mi], 0) for s in use], 0)
+                x = np.nanmean([np.nanmean(ser[a][s]["m_SFMC"][mi] - ser[b][s]["m_SFMC"][mi], 0) for s in yrs_], 0)
                 lo, hi = boot_mean(x, area, mask, codes)
                 srow.append(dict(contrast=label, sy=sid, var="SFMC", season=sname, mean=wmean(x, area, mask), lo=lo, hi=hi))
     pdf, sdf = pd.DataFrame(prow), pd.DataFrame(srow)
@@ -115,7 +129,7 @@ def main():
     # figure: partition fractions, C0 pooled (SY1-6 per arm) + per SY for MODIS_TA
     fig, axs = plt.subplots(1, 2, figsize=(12, 4))
     ax = axs[0]
-    labs = [l for l, *_ in items if l.startswith("C0:") and ("MODIS" in l or "to_" in l)]
+    labs = [l for l, *_ in items if l.startswith("C0:") and ("MODIS" in l or "to_" in l) and not W.IS_A.search(l)]
     for j, t in enumerate(TERMS):
         for i, l in enumerate(labs):
             s = pdf[(pdf.contrast == l) & (pdf.sy == "pooled") & (pdf.term == t)].iloc[0]
@@ -133,7 +147,7 @@ def main():
     # figure: soil moisture response
     fig, axs = plt.subplots(1, 2, figsize=(12, 4))
     for ax, var in zip(axs, ["RZMC", "SFMC"]):
-        labs2 = [l for l, *_ in items if l.split(":")[0] in ("C0", "C1", "C2", "C3", "C4") and ("MODIS" not in l or l.startswith(("C0", "C3")))]
+        labs2 = [l for l, *_ in items if l.split(":")[0] in ("C0", "C1", "C2", "C3", "C4") and ("MODIS" not in l or l.startswith(("C0", "C3"))) and not W.IS_A.search(l)]
         labs2 = [l for l in labs2 if not (l.startswith("C0") and l.split(":")[1].startswith(("T_control", "TA_control")))]
         for i, l in enumerate(labs2):
             for j, sn in enumerate(["SON", "DJF", "MAM", "JJA"]):
@@ -160,6 +174,7 @@ def main():
         return m, sig
 
     srows = []
+    use("C3")
     fig, axs = plt.subplots(2, 3, figsize=(16, 8))
     for r, (c, a, b, sy, test) in enumerate([("C3", "MODIS_T", "MODIS_TA", SY_IDS, True), ("C2", "TA_control", "TA_to_J1J2", S3, False)]):
         for col, var in enumerate(["I_snow", "dRunoff", "SWE_end"]):
@@ -183,9 +198,10 @@ def main():
     for label, a, b, sy in items:
         if not label.startswith(("C0:MODIS", "C0:T_to", "C0:TA_to", "C3")):
             continue
-        for tag, use in [("all", sy), ("excl_SY1", [s for s in sy if s != "SY1"])]:
+        use(label)
+        for tag, yrs_ in [("all", sy), ("excl_SY1", [s for s in sy if s != "SY1"])]:
             for t in ["I_snow", "dET", "dRunoff", "dStorage", "dFSW", "residual", "RZMC_mean"]:
-                x = np.nanmean([diff(ser[a], ser[b], s)[t] for s in use], 0)
+                x = np.nanmean([diff(ser[a], ser[b], s)[t] for s in yrs_], 0)
                 lo, hi = boot_mean(x, area, mask, codes)
                 sens.append(dict(contrast=label, years=tag, var=t, mean=wmean(x, area, mask), lo=lo, hi=hi))
     sens_df = pd.DataFrame(sens)
@@ -225,6 +241,7 @@ def main():
         res = []
         ser2, items2 = build(arms)
         for label, a, b, sy in items2:
+            use(label)
             for t in ["I_snow", "dET", "dRunoff"]:
                 x = np.nanmean([diff(ser2[a], ser2[b], s)[t] for s in sy], 0)
                 lo, hi = boot_mean(x, area, mask, codes)
@@ -238,6 +255,8 @@ def main():
     gres += flux_table("gap_days_removed")
     gdf = pd.DataFrame(gres)
     gw = gdf.pivot_table(index=["contrast", "var"], columns="case", values="mean").reset_index()
+    # derived I_snow (no increment output) cannot be gap-corrected: storage on the gap days is not separable
+    gw.loc[gw.contrast.str.contains(W.IS_A.pattern, regex=True) & (gw["var"] == "I_snow"), "gap_days_removed"] = np.nan
     gw["change"] = gw["gap_days_removed"] - gw["original"]
     gw.to_csv(f"{FIG}/D2_gapday_sensitivity.csv", index=False)
     sens_df.to_csv(f"{FIG}/D2_SY1_sensitivity.csv", index=False); endp_df.to_csv(f"{FIG}/D2_storage_endpoints.csv", index=False)
@@ -250,7 +269,7 @@ def main():
     pt = pdf[(pdf.sy == "pooled") & pdf.contrast.str.startswith("C0")].copy()
     pt["txt"] = pt.apply(lambda r: f"{r.fraction:.2f} [{r.lo:.2f}, {r.hi:.2f}]", axis=1)
     md.append(mdtable(pt.pivot(index="contrast", columns="term", values="txt").reset_index()[["contrast"] + TERMS]))
-    md.append("\n## Partition for contrasts C1-C4 (pooled; 'unstable' where the I_snow difference CI includes 0)\n")
+    md.append("\n## Partition for contrasts C1-C9 (pooled; 'unstable' where the I_snow difference CI includes 0)\n")
     pt = pdf[(pdf.sy == "pooled") & ~pdf.contrast.str.startswith("C0")].copy()
     pt["txt"] = pt.apply(lambda r: f"{r.fraction:.2f} [{r.lo:.2f}, {r.hi:.2f}]" + (" unstable" if r.unstable else ""), axis=1)
     md.append(mdtable(pt.pivot(index="contrast", columns="term", values="txt").reset_index()[["contrast"] + TERMS]))

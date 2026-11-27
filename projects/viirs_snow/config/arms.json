@@ -5,7 +5,7 @@
   "build": {
     "install": "/gpfsm/dnb06/projects/p284/VIIRS_testing/GEOSldas_viirs/GEOSldas/install-viirs-f87aa3f",
     "gridcomp_commit": "f87aa3f",
-    "note": "all five arms; VIIRS reader keeps Basic_QA 0 and 3; window-boundary double-assimilation fixes (8c778e4 VIIRS, 86afd34 + 8fbcc61 MODIS) are included"
+    "note": "all seven arms; VIIRS reader keeps Basic_QA 0 and 3; window-boundary double-assimilation fixes (8c778e4 VIIRS, 86afd34 + 8fbcc61 MODIS) are included"
   },
   "domain": "SMAP_EASEv2_M36_GLOBAL",
   "n_tiles": 112573,
@@ -117,6 +117,31 @@
         {"beg": "2023-08-01", "end": "2026-08-01", "namelists": "nml_E2a_cont", "assim_species": [52, 53],
          "modis_obs_dir": "/discover/nobackup/projects/land_da/VIIRS_testing/MODIS_obs"}
       ]
+    },
+    "A_control": {
+      "exp_id": "viirs_A_control_incr",
+      "role": "Aqua only, no switch (MODIS, whole record)",
+      "note": "rerun with catch_progn_incr on, submitted 2026-11-27; replaces viirs_A_control (deleted)",
+      "chain": "A",
+      "beg": "2020-08-01", "end": "2026-08-01",
+      "restart": {"restart_id": "LS_DAv8_M36", "restart_path": "/discover/nobackup/projects/land_da/VIIRS_testing/restarts"},
+      "segments": [
+        {"beg": "2020-08-01", "end": "2026-08-01", "namelists": "nml_A1", "assim_species": [52],
+         "modis_obs_dir": "/discover/nobackup/projects/land_da/VIIRS_testing/MODIS_obs"}
+      ]
+    },
+    "A_to_J1": {
+      "exp_id": "viirs_A_to_J1_incr",
+      "role": "J1 only from the switch (continues A_control's state at the switch)",
+      "note": "rerun with catch_progn_incr on, submitted 2026-11-27; replaces viirs_A_to_J1 (deleted); started from the old viirs_A_control 2023-08-01 restart",
+      "chain": "A",
+      "beg": "2023-08-01", "end": "2026-08-01",
+      "restart": {"restart_id": "viirs_A_control", "restart_path": "/discover/nobackup/projects/land_da/VIIRS_testing/main_run", "date": "2023-08-01"},
+      "continues": "A_control",
+      "segments": [
+        {"beg": "2023-08-01", "end": "2026-08-01", "namelists": "nml_A2", "assim_species": [59],
+         "modis_obs_dir": "/discover/nobackup/projects/land_da/VIIRS_testing/MODIS_obs"}
+      ]
     }
   },
 
@@ -124,7 +149,9 @@
     "MODIS_T":  {"description": "Terra-only MODIS, 2020-08-01 to 2026-08-01", "parts": [["T_to_J2", "2020-08-01", "2023-07-31"], ["T_control", "2023-08-01", "2026-07-31"]]},
     "MODIS_TA": {"description": "Terra+Aqua MODIS, 2020-08-01 to 2026-08-01", "parts": [["TA_to_J1J2", "2020-08-01", "2023-07-31"], ["TA_control", "2023-08-01", "2026-07-31"]]},
     "VIIRS_J2":   {"description": "Terra then J2: T_to_J2 over the whole record", "parts": [["T_to_J2", "2020-08-01", "2026-07-31"]]},
-    "VIIRS_J1J2": {"description": "Terra+Aqua then J1+J2: TA_to_J1J2 over the whole record", "parts": [["TA_to_J1J2", "2020-08-01", "2026-07-31"]]}
+    "VIIRS_J1J2": {"description": "Terra+Aqua then J1+J2: TA_to_J1J2 over the whole record", "parts": [["TA_to_J1J2", "2020-08-01", "2026-07-31"]]},
+    "MODIS_A":    {"description": "Aqua-only MODIS, 2020-08-01 to 2026-08-01", "parts": [["A_control", "2020-08-01", "2026-07-31"]]},
+    "VIIRS_J1":   {"description": "Aqua then J1", "parts": [["A_control", "2020-08-01", "2023-07-31"], ["A_to_J1", "2023-08-01", "2026-07-31"]]}
   },
 
   "contrasts": {
@@ -132,6 +159,11 @@
     "C2": {"a": "TA_control", "b": "TA_to_J1J2", "window": ["SY4", "SY6"], "same_start_state": true,  "isolates": "Terra+Aqua vs J1+J2"},
     "C3": {"a": "MODIS_T",    "b": "MODIS_TA",   "window": ["SY1", "SY6"], "same_start_state": true,  "isolates": "Terra vs Terra+Aqua, MODIS, six years", "type": "continuous_series"},
     "C4": {"a": "T_to_J2",    "b": "TA_to_J1J2", "window": ["SY4", "SY6"], "same_start_state": false, "isolates": "J2 vs J1+J2, as a difference of differences: C4 in SY4-SY6 minus the same T-vs-TA difference in SY1-SY3 (no same-start J2-only arm; decided 2026-11-21)", "baseline_window": ["SY1", "SY3"]},
+    "C5": {"a": "A_control",  "b": "A_to_J1",    "window": ["SY4", "SY6"], "same_start_state": true,  "isolates": "Aqua vs J1 (sensor; same overpass time)"},
+    "C6": {"a": "MODIS_T",    "b": "MODIS_A",    "window": ["SY1", "SY6"], "same_start_state": true,  "isolates": "Terra only vs Aqua only, MODIS, six years", "type": "continuous_series"},
+    "C7": {"a": "MODIS_A",    "b": "MODIS_TA",   "window": ["SY1", "SY6"], "same_start_state": true,  "isolates": "Aqua only vs Terra+Aqua, MODIS, six years", "type": "continuous_series"},
+    "C8": {"a": "A_to_J1",    "b": "T_to_J2",    "window": ["SY4", "SY6"], "same_start_state": false, "isolates": "J1 only vs J2 only (different histories)"},
+    "C9": {"a": "A_to_J1",    "b": "TA_to_J1J2", "window": ["SY4", "SY6"], "same_start_state": false, "isolates": "J1 only vs J1+J2 (different histories)"},
     "C0": {"a": "<each DA arm>", "b": "OL",      "window": ["SY1", "SY6"], "same_start_state": true,  "isolates": "DA impact (DA - OL)"}
   },
 

@@ -70,6 +70,23 @@ all six years, but I believe the real Terra and Aqua equator-crossing times drif
 and not visible in the CMG daily files), so the time-of-day difference may have grown over the record; and with one
 member there is no ensemble spread.
 
+## Addition: Aqua-only and J1-only arms (2026-11-27, written before any of their results were read)
+
+Two arms with the same build, forcing and start state: `viirs_A_control` (Aqua only, `nml_A1`, 2020-08-01 to
+2026-08-01) and `viirs_A_to_J1` (J1 only, `nml_A2`, from `A_control`'s 2023-08-01 restart). Aqua and J1 are both 13:30.
+
+| ID | A - B | Period | Same start state? | What it isolates |
+|---|---|---|---|---|
+| C5 | `A_control` - `A_to_J1` | SY4-SY6 | yes | MODIS Aqua vs VIIRS J1, same overpass time |
+| C6 | Terra-only MODIS - `A_control` | SY1-SY6 | yes | Terra vs Aqua (overpass time) |
+| C7 | `A_control` - Terra+Aqua MODIS | SY1-SY6 | yes | what adding Terra to Aqua does |
+| C8 | `A_to_J1` - `T_to_J2` | SY4-SY6 | no | J1 vs J2 |
+| C9 | `A_to_J1` - `TA_to_J1J2` | SY4-SY6 | no | J1 only vs J1+J2 |
+
+The confirmed decision rule applies unchanged to C5-C7. C8 and C9 are post-switch differences between runs with
+different histories (Aqua vs Terra or Terra+Aqua before 2023-08-01); they are flagged the same way but read with that
+caveat, as for C4a. C0 gains `A_control`, `A_to_J1` and the Aqua-then-J1 series.
+
 ## Analyses
 
 Keep to five. Headline outcomes (chosen now, before looking): **H1** fraction of tile-days with two increments;

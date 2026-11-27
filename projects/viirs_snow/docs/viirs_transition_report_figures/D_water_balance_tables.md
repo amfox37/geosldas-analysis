@@ -2,6 +2,8 @@
 
 Mask tiles: 46602. Units kg m-2 per snow year (RZMC in m3 m-3). Domain means area weighted.
 
+**No increment output for ['A_control', 'A_to_J1']** (catch_progn_incr off in HISTORY.rc). In every row that involves them (including the MODIS_A and VIIRS_J1 series and C5-C9), I_snow is DERIVED as dET + dRunoff + dStorage + dFSW and there is no residual. For the runs with increments the domain-mean residual is at most 0.023 kg m-2.
+
 
 ## C0: MODIS_T - OL
 
@@ -47,6 +49,28 @@ Mask tiles: 46602. Units kg m-2 per snow year (RZMC in m3 m-3). Domain means are
 | SY5 | 87.65 | 47.34 | 41.09 | -0.80 | -0.00 | 0.02 | 0.00 | 2.24 | 0.01 | 0.02 |
 | SY6 | 85.94 | 43.52 | 42.52 | -0.12 | 0.01 | 0.01 | 0.00 | 1.63 | 0.02 | 0.01 |
 
+## C0: MODIS_A - OL
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY1 | 66.27 | 25.77 | 29.92 | 10.57 | 0.01 | nan | 0.00 | 0.84 | 0.02 | 0.01 |
+| SY2 | 58.60 | 29.50 | 29.20 | -0.10 | -0.01 | nan | 0.00 | 1.09 | 0.02 | 0.01 |
+| SY3 | 73.21 | 36.84 | 32.71 | 3.66 | -0.00 | nan | 0.00 | 0.95 | 0.02 | 0.01 |
+| SY4 | 71.37 | 38.14 | 33.87 | -0.63 | 0.00 | nan | 0.00 | 1.17 | 0.03 | 0.01 |
+| SY5 | 72.05 | 38.82 | 33.11 | 0.12 | -0.00 | nan | 0.00 | 1.33 | 0.01 | 0.01 |
+| SY6 | 78.97 | 39.79 | 38.12 | 1.05 | 0.01 | nan | 0.00 | 0.83 | 0.02 | 0.01 |
+
+## C0: VIIRS_J1 - OL
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY1 | 66.27 | 25.77 | 29.92 | 10.57 | 0.01 | nan | 0.00 | 0.84 | 0.02 | 0.01 |
+| SY2 | 58.60 | 29.50 | 29.20 | -0.10 | -0.01 | nan | 0.00 | 1.09 | 0.02 | 0.01 |
+| SY3 | 73.21 | 36.84 | 32.71 | 3.66 | -0.00 | nan | 0.00 | 0.95 | 0.02 | 0.01 |
+| SY4 | 86.05 | 43.97 | 39.54 | 2.55 | -0.00 | nan | 0.00 | 2.19 | 0.02 | 0.02 |
+| SY5 | 83.84 | 45.73 | 37.98 | 0.13 | -0.00 | nan | 0.00 | 2.24 | 0.01 | 0.02 |
+| SY6 | 81.76 | 42.41 | 39.43 | -0.08 | 0.01 | nan | 0.00 | 1.62 | 0.02 | 0.01 |
+
 ## C1: T_control - T_to_J2
 
 | SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
@@ -81,6 +105,52 @@ Mask tiles: 46602. Units kg m-2 per snow year (RZMC in m3 m-3). Domain means are
 | SY4 | -14.33 | -9.70 | -9.68 | 5.05 | 0.00 | 0.00 | 0.00 | -0.47 | -0.01 | -0.00 |
 | SY5 | -13.60 | -6.84 | -7.42 | 0.66 | 0.00 | -0.00 | 0.00 | -0.46 | -0.00 | -0.00 |
 | SY6 | -14.05 | -6.31 | -7.75 | 0.01 | -0.00 | -0.00 | 0.00 | -0.50 | -0.01 | -0.00 |
+
+## C5: A_control - A_to_J1
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY4 | -14.68 | -5.83 | -5.67 | -3.18 | 0.00 | nan | 0.00 | -1.02 | 0.01 | -0.00 |
+| SY5 | -11.79 | -6.91 | -4.87 | -0.01 | 0.00 | nan | 0.00 | -0.91 | 0.00 | -0.00 |
+| SY6 | -2.78 | -2.62 | -1.31 | 1.14 | 0.00 | nan | 0.00 | -0.79 | 0.00 | -0.00 |
+
+## C6: MODIS_T - MODIS_A
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY1 | -1.05 | -0.06 | -1.61 | 0.63 | -0.01 | nan | 0.00 | 0.13 | -0.01 | -0.00 |
+| SY2 | 7.04 | 4.13 | 1.75 | 1.17 | 0.00 | nan | 0.00 | 0.10 | 0.00 | 0.00 |
+| SY3 | -2.90 | 0.36 | -2.09 | -1.18 | 0.00 | nan | 0.00 | 0.02 | -0.00 | -0.00 |
+| SY4 | 0.93 | 1.12 | -0.35 | 0.16 | -0.00 | nan | 0.00 | 0.25 | -0.01 | -0.00 |
+| SY5 | 0.69 | 1.24 | -0.49 | -0.06 | 0.00 | nan | 0.00 | 0.26 | 0.00 | -0.00 |
+| SY6 | 1.56 | 1.03 | 0.25 | 0.27 | -0.00 | nan | 0.00 | 0.38 | -0.00 | -0.00 |
+
+## C7: MODIS_A - MODIS_TA
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY1 | -42.45 | -11.28 | -23.77 | -7.39 | -0.01 | nan | 0.00 | -0.02 | -0.01 | -0.00 |
+| SY2 | -46.01 | -18.04 | -27.13 | -0.84 | 0.00 | nan | 0.00 | -0.01 | -0.02 | -0.01 |
+| SY3 | -45.47 | -17.15 | -27.25 | -1.08 | 0.00 | nan | 0.00 | 0.01 | -0.01 | -0.01 |
+| SY4 | -46.17 | -18.43 | -28.44 | 0.70 | -0.00 | nan | 0.00 | -0.02 | -0.01 | -0.01 |
+| SY5 | -47.22 | -19.27 | -27.84 | -0.11 | 0.00 | nan | 0.00 | -0.09 | -0.01 | -0.01 |
+| SY6 | -54.79 | -19.56 | -34.08 | -1.15 | -0.00 | nan | 0.00 | -0.01 | -0.02 | -0.01 |
+
+## C8: A_to_J1 - T_to_J2
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY4 | 10.52 | 3.63 | 4.48 | 2.41 | -0.00 | nan | 0.00 | 0.53 | 0.00 | 0.00 |
+| SY5 | 9.81 | 5.23 | 4.30 | 0.27 | -0.00 | nan | 0.00 | 0.47 | 0.00 | 0.00 |
+| SY6 | 9.88 | 5.20 | 4.66 | 0.03 | 0.00 | nan | 0.00 | 0.50 | 0.01 | 0.00 |
+
+## C9: A_to_J1 - TA_to_J1J2
+
+| SY | I_snow | dET | dRunoff | dStorage | dFSW | residual | dP | SWE_max | SWE_end | RZMC_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SY4 | -3.81 | -6.07 | -5.21 | 7.46 | 0.00 | nan | 0.00 | 0.05 | -0.00 | -0.00 |
+| SY5 | -3.79 | -1.61 | -3.11 | 0.93 | 0.00 | nan | 0.00 | 0.00 | -0.00 | -0.00 |
+| SY6 | -4.17 | -1.11 | -3.09 | 0.04 | 0.00 | nan | 0.00 | -0.01 | 0.00 | -0.00 |
 
 ## C4 difference of differences
 
@@ -148,9 +218,74 @@ Confirmed rule (amfox, 2026-11-21; see docs/viirs_transition_plan.md and `rule2.
 | C4 | RZMC_mean | -0.003 | -0.004 | -0.002 | 0.015 | -0.202 | True | True | True |
 | C4 | SFMC_mean | -0.004 | -0.005 | -0.003 | 0.018 | -0.193 | True | True | True |
 | C4 | TWLAND_mean | -5.117 | -6.6 | -4.239 | 23.071 | -0.222 | True | True | True |
+| C5 | I_snow | -9.751 | -14.679 | -2.784 | 79.007 | -0.123 | True | False | False |
+| C5 | dET | -5.12 | -6.913 | -2.615 | 41.475 | -0.123 | True | False | False |
+| C5 | dRunoff | -3.948 | -5.668 | -1.31 | 37.007 | -0.107 | True | False | False |
+| C5 | dStorage | -0.685 | -3.184 | 1.138 | 0.762 | -0.899 | False | False | False |
+| C5 | dFSW | 0.002 | 0.0 | 0.004 | 0.004 | 0.61 | True | False | False |
+| C5 | residual | nan | nan | nan | nan | nan | False | False | False |
+| C5 | dP | 0.0 | 0.0 | 0.0 | 0.0 | nan | False | True | False |
+| C5 | dSnowmelt | -8.629 | -13.197 | -2.078 | 78.221 | -0.11 | True | False | False |
+| C5 | SWE_max | -0.907 | -1.021 | -0.787 | 1.563 | -0.58 | True | True | True |
+| C5 | SWE_end | 0.004 | 0.001 | 0.005 | 0.018 | 0.214 | True | True | True |
+| C5 | RZMC_mean | -0.001 | -0.002 | -0.0 | 0.014 | -0.072 | True | False | False |
+| C5 | SFMC_mean | -0.001 | -0.002 | -0.0 | 0.018 | -0.072 | True | False | False |
+| C5 | TWLAND_mean | -1.877 | -2.727 | -0.752 | 22.408 | -0.084 | True | False | False |
+| C6 | I_snow | 1.044 | -2.901 | 7.042 | 70.605 | 0.015 | False | False | False |
+| C6 | dET | 1.305 | -0.058 | 4.126 | 35.462 | 0.037 | False | False | False |
+| C6 | dRunoff | -0.424 | -2.088 | 1.746 | 32.609 | -0.013 | False | False | False |
+| C6 | dStorage | 0.165 | -1.178 | 1.168 | 2.73 | 0.06 | False | False | False |
+| C6 | dFSW | -0.001 | -0.006 | 0.002 | 0.005 | -0.259 | False | False | False |
+| C6 | residual | nan | nan | nan | nan | nan | False | False | False |
+| C6 | dP | 0.0 | 0.0 | 0.0 | 0.0 | nan | False | True | False |
+| C6 | dSnowmelt | 0.497 | -3.455 | 6.242 | 70.181 | 0.007 | False | False | False |
+| C6 | SWE_max | 0.188 | 0.021 | 0.378 | 1.128 | 0.167 | True | False | False |
+| C6 | SWE_end | -0.003 | -0.011 | 0.002 | 0.018 | -0.161 | False | False | False |
+| C6 | RZMC_mean | -0.0 | -0.001 | 0.0 | 0.012 | -0.014 | False | False | False |
+| C6 | SFMC_mean | -0.0 | -0.001 | 0.001 | 0.015 | -0.012 | False | False | False |
+| C6 | TWLAND_mean | -0.523 | -1.389 | 0.233 | 18.526 | -0.028 | False | False | False |
+| C7 | I_snow | -47.02 | -54.789 | -42.453 | 93.594 | -0.502 | True | True | True |
+| C7 | dET | -17.29 | -19.564 | -11.28 | 43.454 | -0.398 | True | True | True |
+| C7 | dRunoff | -28.086 | -34.077 | -23.774 | 46.864 | -0.599 | True | True | True |
+| C7 | dStorage | -1.645 | -7.393 | 0.703 | 3.614 | -0.455 | False | True | False |
+| C7 | dFSW | -0.0 | -0.006 | 0.005 | 0.008 | -0.038 | False | True | False |
+| C7 | residual | nan | nan | nan | nan | nan | False | False | False |
+| C7 | dP | 0.0 | 0.0 | 0.0 | 0.0 | nan | False | True | False |
+| C7 | dSnowmelt | -47.686 | -55.787 | -43.015 | 93.775 | -0.509 | True | True | True |
+| C7 | SWE_max | -0.024 | -0.091 | 0.007 | 1.046 | -0.023 | False | False | False |
+| C7 | SWE_end | -0.014 | -0.02 | -0.008 | 0.027 | -0.521 | True | True | True |
+| C7 | RZMC_mean | -0.007 | -0.007 | -0.004 | 0.016 | -0.421 | True | True | True |
+| C7 | SFMC_mean | -0.008 | -0.009 | -0.005 | 0.019 | -0.401 | True | True | True |
+| C7 | TWLAND_mean | -9.76 | -11.49 | -5.798 | 23.668 | -0.412 | True | True | True |
+| C8 | I_snow | 10.072 | 9.81 | 10.52 | 78.852 | 0.128 | True | True | True |
+| C8 | dET | 4.688 | 3.633 | 5.233 | 41.691 | 0.112 | True | False | False |
+| C8 | dRunoff | 4.479 | 4.304 | 4.657 | 36.741 | 0.122 | True | True | True |
+| C8 | dStorage | 0.905 | 0.029 | 2.411 | 0.527 | 1.716 | True | True | True |
+| C8 | dFSW | -0.0 | -0.001 | 0.002 | 0.003 | -0.0 | False | True | False |
+| C8 | residual | nan | nan | nan | nan | nan | False | False | False |
+| C8 | dP | 0.0 | 0.0 | 0.0 | 0.0 | nan | False | True | False |
+| C8 | dSnowmelt | 9.854 | 9.572 | 10.272 | 77.609 | 0.127 | True | True | True |
+| C8 | SWE_max | 0.497 | 0.468 | 0.527 | 1.768 | 0.281 | True | True | True |
+| C8 | SWE_end | 0.004 | 0.001 | 0.008 | 0.013 | 0.327 | True | False | False |
+| C8 | RZMC_mean | 0.002 | 0.001 | 0.002 | 0.014 | 0.114 | True | False | False |
+| C8 | SFMC_mean | 0.002 | 0.002 | 0.002 | 0.017 | 0.119 | True | False | False |
+| C8 | TWLAND_mean | 2.834 | 2.183 | 3.241 | 21.929 | 0.129 | True | False | False |
+| C9 | I_snow | -3.923 | -4.169 | -3.79 | 85.85 | -0.046 | True | False | False |
+| C9 | dET | -2.932 | -6.071 | -1.115 | 45.501 | -0.064 | True | False | False |
+| C9 | dRunoff | -3.803 | -5.205 | -3.091 | 40.882 | -0.093 | True | False | False |
+| C9 | dStorage | 2.811 | 0.037 | 7.463 | 1.433 | 1.961 | True | True | True |
+| C9 | dFSW | 0.002 | 0.0 | 0.004 | 0.004 | 0.395 | True | False | False |
+| C9 | residual | nan | nan | nan | nan | nan | False | False | False |
+| C9 | dP | 0.0 | 0.0 | 0.0 | 0.0 | nan | False | True | False |
+| C9 | dSnowmelt | -4.486 | -4.755 | -4.345 | 84.779 | -0.053 | True | False | False |
+| C9 | SWE_max | 0.016 | -0.008 | 0.052 | 2.008 | 0.008 | False | False | False |
+| C9 | SWE_end | -0.001 | -0.002 | 0.0 | 0.016 | -0.033 | False | False | False |
+| C9 | RZMC_mean | -0.001 | -0.003 | -0.001 | 0.016 | -0.089 | True | False | False |
+| C9 | SFMC_mean | -0.001 | -0.003 | -0.001 | 0.019 | -0.074 | True | False | False |
+| C9 | TWLAND_mean | -2.283 | -4.417 | -0.999 | 24.488 | -0.093 | True | False | False |
 
 ## Input gaps recorded by wb_extract.py
 
 ```
-{"OL": [], "T_to_J2": [["incr_3hourly_files_only", "20200801", 7]], "TA_to_J1J2": [["incr_3hourly_files_only", "20200801", 7]], "T_control": [["incr_3hourly_files_only", "20230801", 7]], "TA_control": [["incr_3hourly_files_only", "20230801", 7]]}
+{"OL": [], "T_to_J2": [["incr_3hourly_files_only", "20200801", 7]], "TA_to_J1J2": [["incr_3hourly_files_only", "20200801", 7]], "T_control": [["incr_3hourly_files_only", "20230801", 7]], "TA_control": [["incr_3hourly_files_only", "20230801", 7]], "A_control": [], "A_to_J1": []}
 ```

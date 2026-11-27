@@ -21,6 +21,8 @@ CFG = json.load(open(PROJECT / "config" / "arms.json"))
 IN = PROJECT / "output" / "incr_stats"
 FIG = PROJECT / "docs" / "viirs_transition_report_figures"
 ARMS = [a for a in CFG["arms"] if a != "OL" and (IN / f"incr_stats_{a}.nc").exists()]   # OL writes no catch_progn_incr (getinnov only)
+# Arms run without the catch_progn_incr collection (A_control, A_to_J1) have all-zero stats files: leave them out.
+ARMS = [a for a in ARMS if netCDF4.Dataset(IN / f"incr_stats_{a}.nc")["step_n"][:].sum() > 0]
 IARMS = [a for a in CFG["arms"] if (IN / f"innov_{a}.nc").exists()]
 SY = CFG["snow_years"]
 NB, NL = 5, 8

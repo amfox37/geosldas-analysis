@@ -19,9 +19,13 @@ PRIM = {"IMS": "accuracy", "snotel_SWE": "rmse", "snotel_SNWD": "rmse", "ghcn_SN
 SPEC = {"C1 T_control-T_to_J2": ("SY4-6", ["SY4", "SY5", "SY6"]), "C2 TA_control-TA_to_J1J2": ("SY4-6", ["SY4", "SY5", "SY6"]),
         "C3 MODIS_T-MODIS_TA": ("SY1-6", [f"SY{i}" for i in range(1, 7)]), "C4 DoD (T_to_J2-TA_to_J1J2)": ("DoD", None),
         "C4a T_to_J2-TA_to_J1J2 (post)": ("SY4-6", ["SY4", "SY5", "SY6"])}
+S3 = ("SY4-6", ["SY4", "SY5", "SY6"]); S6 = ("SY1-6", [f"SY{i}" for i in range(1, 7)])
+SPEC |= {"C5 A_control-A_to_J1": S3, "C6 MODIS_T-MODIS_A": S6, "C7 MODIS_A-MODIS_TA": S6, "C8 A_to_J1-T_to_J2 (post)": S3,
+         "C9 A_to_J1-TA_to_J1J2 (post)": S3}
 if IMSFIX:   # also flag C0 (DA - OL, 6 snow years), not part of the original rule2 output
     for c in ["C0 T_to_J2-OL", "C0 TA_to_J1J2-OL", "C0 MODIS_T-OL", "C0 MODIS_TA-OL", "C0 T_control-OL", "C0 TA_control-OL"]:
         SPEC[c] = ("SY1-6", [f"SY{i}" for i in range(1, 7)])
+    SPEC["C0 MODIS_A-OL"] = S6; SPEC["C0 VIIRS_J1-OL"] = S6; SPEC["C0 A_to_J1-OL"] = S3
 def g(ds, c, w, m):
     s = ct[(ct.dataset == ds) & (ct.contrast == c) & (ct.window == w) & (ct.metric == m)]
     return None if s.empty else s.iloc[0]

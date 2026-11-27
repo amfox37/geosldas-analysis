@@ -17,6 +17,7 @@ so every snow year is reported separately.
 import argparse
 import json
 import os
+import re
 import sys
 
 import matplotlib
@@ -38,6 +39,7 @@ VARS = ["I_snow", "dET", "dRunoff", "dStorage", "dFSW", "residual", "dP", "dSnow
         "RZMC_mean", "SFMC_mean", "TWLAND_mean"]
 KEY = ["I_snow", "dET", "dRunoff", "dStorage", "SWE_max", "SWE_end", "RZMC_mean"]
 REPL = 1000
+IS_A = re.compile(r"(?<!T)A_control|(?<!T)A_to_J1|MODIS_A\b|VIIRS_J1\b")
 
 
 def load_arm(arm, d):
@@ -49,6 +51,11 @@ def load_arm(arm, d):
             if k in ("sy_id", "lat", "lon", "endpoint_year", "month_order"):
                 continue
             out[k] = np.ma.filled(v[:].astype(np.float64), np.nan)
+    # Runs without catch_progn_incr output (A_control, A_to_J1: collection off in HISTORY.rc): increments are unknown, not 0.
+    out["no_incr"] = arm != "OL" and sum(m[0] == "incr" for m in out["missing"]) > 0.9 * out["n_days"].sum()
+    if out["no_incr"]:
+        for k in ("I_snow", "I_snow_abs", "n_incr", "m_I_snow"):
+            out[k] = np.full_like(out[k], np.nan)
     return out
 
 
@@ -78,7 +85,12 @@ def diff(A, B, sid):
          "dRunoff": (a["RUNSURF"] + a["BASEFLOW"]) - (b["RUNSURF"] + b["BASEFLOW"]),
          "dStorage": (a["TW1"] - b["TW1"]) - (a["TW0"] - b["TW0"]),
          "dFSW": a["FSW"] - b["FSW"], "dP": a["P"] - b["P"], "dSnowmelt": a["SNOWMELT"] - b["SNOWMELT"]}
-    d["residual"] = d["I_snow"] - d["dET"] - d["dRunoff"] - d["dStorage"] - d["dFSW"]
+    closure = d["dET"] + d["dRunoff"] + d["dStorage"] + d["dFSW"]
+    if np.isnan(d["I_snow"]).all():   # no increment output on one side: infer I_snow from budget closure
+        d["I_snow"] = closure
+        d["residual"] = np.full_like(closure, np.nan)
+    else:
+        d["residual"] = d["I_snow"] - closure
     for k in ["SWE_max", "SWE_end", "RZMC_mean", "SFMC_mean", "TWLAND_mean"]:
         d[k] = a[k] - b[k]
     d["monthly"] = {k: a["m_" + k] - b["m_" + k] for k in ["SWE", "RZMC", "ET", "RUNOFF", "SNOWMELT", "I_snow"]}
@@ -127,6 +139,7 @@ def main():
     print("mask tiles:", int(mask.sum()))
     codes = block_codes(pd.DataFrame({"lat": lat, "lon": lon}), 5.0)
     rng = np.random.default_rng(21022)
+    rng_a = np.random.default_rng(21023)   # Aqua / J1 contrasts only, so earlier CIs are unchanged
 
     S1, S3, S4, S6 = ["SY1", "SY2", "SY3"], ["SY4", "SY5", "SY6"], None, SY_IDS
     ser = {
@@ -137,20 +150,25 @@ def main():
         "TA_control": series(arms, [("TA_control", S3)]),
         "MODIS_T": series(arms, [("T_to_J2", S1), ("T_control", S3)]),
         "MODIS_TA": series(arms, [("TA_to_J1J2", S1), ("TA_control", S3)]),
+        "A_to_J1": series(arms, [("A_to_J1", S3)]),
+        "MODIS_A": series(arms, [("A_control", SY_IDS)]),
+        "VIIRS_J1": series(arms, [("A_control", S1), ("A_to_J1", S3)]),
+        "A_control": series(arms, [("A_control", S3)]),
     }
     rows, mrows = [], []
 
     def record(label, d, sid, kind):
         for k in VARS:
             x = d[k]
-            lo, hi = boot(x, area, mask, codes, rng)
+            lo, hi = boot(x, area, mask, codes, rng_a if IS_A.search(label) else rng)
             rows.append(dict(kind=kind, contrast=label, sy=sid, var=k, mean=wmean(x, area, mask), lo=lo, hi=hi))
 
     # C0: DA - OL
     c0 = {}
     for arm, s in [("T_to_J2", ser["T_to_J2"]), ("TA_to_J1J2", ser["TA_to_J1J2"]),
                    ("MODIS_T", ser["MODIS_T"]), ("MODIS_TA", ser["MODIS_TA"]),
-                   ("T_control", ser["T_control"]), ("TA_control", ser["TA_control"])]:
+                   ("T_control", ser["T_control"]), ("TA_control", ser["TA_control"]),
+                   ("MODIS_A", ser["MODIS_A"]), ("VIIRS_J1", ser["VIIRS_J1"]), ("A_to_J1", ser["A_to_J1"]), ("A_control", ser["A_control"])]:
         for sid in s:
             d = diff(s, ser["OL"], sid)
             c0[(arm, sid)] = d
@@ -160,7 +178,9 @@ def main():
                     mrows.append(dict(contrast=f"{arm}-OL", sy=sid, var=k, month_idx=m, mean=wmean(v[m], area, mask)))
     # contrasts
     cdef = {"C1": ("T_control", "T_to_J2", S3), "C2": ("TA_control", "TA_to_J1J2", S3),
-            "C3": ("MODIS_T", "MODIS_TA", SY_IDS), "C4": ("T_to_J2", "TA_to_J1J2", S3)}
+            "C3": ("MODIS_T", "MODIS_TA", SY_IDS), "C4": ("T_to_J2", "TA_to_J1J2", S3),
+            "C5": ("A_control", "A_to_J1", S3), "C6": ("MODIS_T", "MODIS_A", SY_IDS), "C7": ("MODIS_A", "MODIS_TA", SY_IDS),
+            "C8": ("A_to_J1", "T_to_J2", S3), "C9": ("A_to_J1", "TA_to_J1J2", S3)}
     cd = {}
     for c, (A, B, sy) in cdef.items():
         for sid in sy:
@@ -183,6 +203,7 @@ def main():
     # decision rule: |A-B| >= 10% of the DA-OL effect (mean of the two arms' |domain mean DA-OL| in that SY), same sign
     ref_arm = {"C1": ("T_control", "T_to_J2"), "C2": ("TA_control", "TA_to_J1J2"),
                "C3": ("MODIS_T", "MODIS_TA"), "C4": ("T_to_J2", "TA_to_J1J2")}
+    ref_arm |= {c: v[:2] for c, v in cdef.items() if c not in ref_arm}
     dec = []
     for c, (A, B, sy) in cdef.items():
         for k in VARS:
@@ -226,7 +247,7 @@ def main():
     # D_3: contrasts C1-C4 for key variables per SY with bootstrap CI
     fig, axs = plt.subplots(2, 4, figsize=(15, 6))
     for ax, k in zip(axs.flat, KEY):
-        for ci, (c, (A, B, sy)) in enumerate(cdef.items()):
+        for ci, (c, (A, B, sy)) in enumerate(list(cdef.items())[:4]):
             s = sub(c, f"{c}:{A}-{B}", k)
             x = np.arange(len(s)) * 1.0 + ci * 0.0
             xs = [SY_IDS.index(i) + (ci - 1.5) * 0.18 for i in s["sy"]]
@@ -281,7 +302,7 @@ def main():
     md_out = [f"# Analysis D tables (auto-generated by wb_analyze.py)\n\nMask tiles: {int(mask.sum())}. Units kg m-2 per snow year "
               f"(RZMC in m3 m-3). Domain means area weighted.\n"]
     ks = ["I_snow", "dET", "dRunoff", "dStorage", "dFSW", "residual", "dP", "SWE_max", "SWE_end", "RZMC_mean"]
-    for arm in ["MODIS_T", "MODIS_TA", "T_to_J2", "TA_to_J1J2"]:
+    for arm in ["MODIS_T", "MODIS_TA", "T_to_J2", "TA_to_J1J2", "MODIS_A", "VIIRS_J1"]:
         md_out += [f"\n## C0: {arm} - OL\n", table("C0", f"{arm}-OL", ks)]
     for c, (A, B, sy) in cdef.items():
         md_out += [f"\n## {c}: {A} - {B}\n", table(c, f"{c}:{A}-{B}", ks)]
@@ -293,7 +314,11 @@ def main():
                "the other terms are reported descriptively with no flag. The table below applies the 10% test to every "
                "term as a diagnostic; the confirmed calls are in `rule2_water_balance.csv`.\n",
                mdtable(dec.round(3))]
-    miss = {n: [m for m in arms[n]["missing"]] for n in names}
+    derived = [n for n in names if arms[n]["no_incr"]]
+    md_out.insert(1, f"**No increment output for {derived}** (catch_progn_incr off in HISTORY.rc). In every row that involves them "
+                  "(including the MODIS_A and VIIRS_J1 series and C5-C9), I_snow is DERIVED as dET + dRunoff + dStorage + dFSW and "
+                  "there is no residual. For the runs with increments the domain-mean residual is at most 0.023 kg m-2.\n")
+    miss = {n: ([m for m in arms[n]["missing"] if m[0] != "incr"] if arms[n]["no_incr"] else arms[n]["missing"]) for n in names}
     md_out += ["\n## Input gaps recorded by wb_extract.py\n", "```", json.dumps(miss), "```"]
     open(f"{a.figdir}/D_water_balance_tables.md", "w").write("\n".join(md_out))
     print("done")

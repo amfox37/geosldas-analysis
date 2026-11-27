@@ -3,7 +3,7 @@ IMS snow cover (per-cell contingency), SNOTEL (SWE, depth) and GHCN (depth); con
 Reads the compact extractions from skill_extract.py. Paired 5-degree spatial-block bootstrap (cells / stations).
 Outputs: tables C_*.csv and figures figC_*.png in docs/viirs_transition_report_figures/. Run with python -I.
 """
-import sys, json, warnings
+import sys, json, warnings, re
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
@@ -12,6 +12,8 @@ warnings.filterwarnings("ignore")
 import os
 NBOOT = int(os.environ.get("NBOOT", 1000))
 RNG = np.random.default_rng(42)
+RNG_A = np.random.default_rng(43)   # separate stream for the Aqua / J1 contrasts, so earlier CIs are unchanged
+IS_A = re.compile(r"(?<!T)A_control|(?<!T)A_to_J1|MODIS_A\b|VIIRS_J1\b")
 MIN_VALID_DAYS = 360      # 1500 d / 25 y record (9131 d) scaled to the 2191-d window
 MIN_SNOW_DAYS_PER_YEAR = 5.0
 MIN_PAIRS_WINDOW = 60     # paired non-JJA days for a station to count in a window
@@ -26,7 +28,9 @@ NT = len(DAYS)
 UNITS = {"OL": [("OL", range(6))], "T_to_J2": [("T_to_J2", range(6))], "TA_to_J1J2": [("TA_to_J1J2", range(6))],
          "T_control": [("T_control", range(3, 6))], "TA_control": [("TA_control", range(3, 6))],
          "MODIS_T": [("T_to_J2", range(3)), ("T_control", range(3, 6))],
-         "MODIS_TA": [("TA_to_J1J2", range(3)), ("TA_control", range(3, 6))]}
+         "MODIS_TA": [("TA_to_J1J2", range(3)), ("TA_control", range(3, 6))],
+         "A_control": [("A_control", range(6))], "A_to_J1": [("A_to_J1", range(3, 6))],
+         "MODIS_A": [("A_control", range(6))], "VIIRS_J1": [("A_control", range(3)), ("A_to_J1", range(3, 6))]}
 UNIT_SY = {u: sorted(s for _, r in p for s in r) for u, p in UNITS.items()}
 SYLAB = [f"SY{i+1}" for i in range(6)]
 WIN = {"SY1-6": list(range(6)), "SY1-3": [0, 1, 2], "SY4-6": [3, 4, 5]} | {SYLAB[i]: [i] for i in range(6)}
@@ -41,6 +45,16 @@ CONTRASTS["C4 DoD (T_to_J2-TA_to_J1J2)"] = ([(1, "T_to_J2", "SY4-6"), (-1, "TA_t
                                             "(T-only minus T+A) in SY4-6 minus the same in SY1-3: J2 vs J1+J2 as a difference of differences")
 CONTRASTS["C4a T_to_J2-TA_to_J1J2 (post)"] = ([(1, "T_to_J2", "*"), (-1, "TA_to_J1J2", "*")], ["SY4-6"] + SYLAB[3:], "J2-only minus J1+J2, no baseline correction (different histories)")
 CONTRASTS["C4b T_to_J2-TA_to_J1J2 (pre)"] = ([(1, "T_to_J2", "*"), (-1, "TA_to_J1J2", "*")], ["SY1-3"] + SYLAB[:3], "Terra-only minus Terra+Aqua in SY1-3 (baseline for C4)")
+
+for u, w in [("MODIS_A", "SY1-6"), ("VIIRS_J1", "SY1-6"), ("A_to_J1", "SY4-6")]:
+    CONTRASTS[f"C0 {u}-OL"] = ([(1, u, "*"), (-1, "OL", "*")], [w] + [s for s in SYLAB if int(s[2:]) - 1 in UNIT_SY[u]], "DA impact (DA - OL)")
+def _pair(name, a, b, six, desc):
+    CONTRASTS[name] = ([(1, a, "*"), (-1, b, "*")], (["SY1-6"] + SYLAB) if six else (["SY4-6"] + SYLAB[3:]), desc)
+_pair("C5 A_control-A_to_J1", "A_control", "A_to_J1", False, "MODIS Aqua - VIIRS J1 (same start state)")
+_pair("C6 MODIS_T-MODIS_A", "MODIS_T", "MODIS_A", True, "Terra - Aqua, MODIS, 6 y")
+_pair("C7 MODIS_A-MODIS_TA", "MODIS_A", "MODIS_TA", True, "Aqua - Terra+Aqua, MODIS, 6 y")
+_pair("C8 A_to_J1-T_to_J2 (post)", "A_to_J1", "T_to_J2", False, "J1 - J2 (different histories)")
+_pair("C9 A_to_J1-TA_to_J1J2 (post)", "A_to_J1", "TA_to_J1J2", False, "J1 - J1+J2 (different histories)")
 
 def term_window(term_w, win):
     return WIN[win] if term_w == "*" else WIN[term_w]
@@ -145,7 +159,7 @@ def run_ims():
                 pt = stat(slice(None))
                 boots = {m: [] for m in IMS_METRICS}
                 for _ in range(NBOOT):
-                    idx = RNG.integers(0, P["nb"], P["nb"]); s = stat(idx)
+                    idx = (RNG_A if IS_A.search(name) else RNG).integers(0, P["nb"], P["nb"]); s = stat(idx)
                     for m in IMS_METRICS: boots[m].append(s[m])
                 for m in IMS_METRICS:
                     lo, hi = ci_from_boot(np.array(boots[m]))
@@ -259,7 +273,7 @@ def run_stations(kind, data):
                     ublk = np.unique(bg); per = [np.where(bg == b)[0] for b in ublk]
                     boots = []
                     for _ in range(NBOOT):
-                        pick = RNG.integers(0, len(ublk), len(ublk))
+                        pick = (RNG_A if IS_A.search(name) else RNG).integers(0, len(ublk), len(ublk))
                         idx = np.concatenate([per[p] for p in pick]); boots.append(np.nanmean(dg[idx]))
                     lo, hi = ci_from_boot(np.array(boots))
                     rows_ct.append(dict(dataset=f"{kind}_{var}", contrast=name, window=win, metric=m, delta=pt, ci_lo=float(lo), ci_hi=float(hi),
