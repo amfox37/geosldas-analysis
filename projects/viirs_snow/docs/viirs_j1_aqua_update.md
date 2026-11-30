@@ -53,9 +53,11 @@ three years and a range that excludes zero. For scale, each panel gives the gain
 - Only Aqua vs J1 starts both runs from the same state. **J1 vs J2, J2 vs J1+J2 and J1 vs J1+J2** compare runs with
   different histories before Aug 2023, for water as well as skill.
   - For J1 vs J2 water this probably matters little: Terra-only and Aqua-only runs differ by only about 1 kg m-2 per
-    year. Their skill differences are not negligible next to those above, so the same cannot be said for skill.
-  - For J2 vs J1+J2, correcting for history (subtracting the pre-2023 Terra vs Terra+Aqua gap, as planned) leaves the
-    skill result inconclusive. The figure shows the uncorrected difference.
+    year. Those two runs do differ in skill, on two measures (IMS and SNOTEL snow depth) by more than J1 and J2 do, so the
+    same cannot be said for skill.
+  - For J2 vs J1+J2, correcting for history (subtracting the pre-2023 Terra vs Terra+Aqua gap, as planned) gives no
+    usable skill result: three measures show no clear difference, and the shift in GHCN depth comes mostly from the
+    correction itself. The figure shows the uncorrected difference.
 - IMS is not independent: it uses MODIS and VIIRS imagery.
 - More added water is not by itself better or worse.
 
