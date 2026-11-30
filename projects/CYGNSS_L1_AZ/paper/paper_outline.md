@@ -41,7 +41,9 @@ tile-coefficient operator*
 - **Tile-coefficient reduction.**
   - Formula: `C_t = s Σ_{p∈t} K_p σ_p A_t`, where
     - `K_p` is the WAF/area kernel,
-    - `σ_p = σ₀,base / R_base` is the fixed IGOT pixel factor (terrain, roughness, geometry),
+    - `σ_p = σ₀,base / R_base` is the fixed IGOT pixel factor (terrain, roughness, geometry). IGOT sums scattered power (geometric-optics limit of
+      Kirchhoff scattering) and has no separate coherent term. Roughness values found locally are σ_L = 0.4° and σ_S = 1 cm, the same everywhere
+      (**to be confirmed** for the production run, see [TODO.md](TODO.md)),
     - `A_t = exp(−τ_t · 2 sec θ)` is the vegetation attenuation from the GEOSldas tile opacity,
     - `s` is the reflectivity-domain scale.
   - `R_t(x)` is the tile LR reflectivity from SFMC, clay, porosity and incidence angle.
@@ -49,7 +51,7 @@ tile-coefficient operator*
   - Exactness is conditional on the adopted pixel factorization, tile-uniform soil state and fixed σ_p and other factors during ensemble evaluation. This preserves the formulation; it does not establish physical accuracy.
   - Specular-point geometry for vegetation attenuation is a separate approximation. Table 2 discrepancies describe tested cases, not bounds on structural physical error.
 - **Worked example (Fig. 2).**
-  - The pixel contribution to H(x) (panel g) is concentrated on a smooth, coherent patch.
+  - The pixel contribution to H(x) (panel g) is concentrated on a patch inside the footprint where the terrain slopes are well aligned with the scattering geometry.
   - That patch lies mostly in one M36 tile, which carries 92% of H(x) and receives the increment (panels k and l).
   - The coefficients recomputed from the pixels match the production product (weight-weighted difference 5 × 10⁻⁴).
 - **Accuracy and cost (Table 2).**

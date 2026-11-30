@@ -15,7 +15,7 @@ obs. The result is then linked to what the primary L1 DA arm does with the obser
 - The soil-moisture (SM) term carries skill only in the east and in the higher, wetter tiles (0.4–0.6): New Mexico, the Mogollon Rim
   and the Sierra Madre. In the western low deserts it is about 0 (tile median 0.28).
 - Within a tile the geometry term varies 2.8× as much as the SM term (std 2.8 vs 1.0 dB).
-- There is one distinct failure mode, the **weak-H outliers**. In 2,003 obs H(x) predicts almost no coherent return (−34 dB) while
+- There is one distinct failure mode, the **weak-H outliers**. In 2,003 obs H(x) predicts an extremely weak return (−34 dB) while
   the observation is normal (−16 dB). The coherency filter removes 82% of them.
 - Residual trends remain after scaling: about ±0.6–0.9 dB with incidence angle and DDM SNR, and ±0.45 dB between spacecraft.
 
@@ -125,7 +125,7 @@ Opacity (−0.10 to +0.27 dB) and slope (< 0.2 dB) matter less. These are the in
 
 **Fig. 3.** The weak-H failure mode.
 - **(a)** 2,003 obs (0.4%) have |scaled innovation| > 15 dB, on 455 tiles. In 97% of them H(x) is in its lowest octile: median H(x)
-  −34.2 dB vs O −15.7 dB. The operator predicts almost no coherent return while the observation looks normal.
+  −34.2 dB vs O −15.7 dB. The operator predicts an extremely weak return while the observation looks normal.
 - **(b)** They peak in Jul, Aug and Oct. Their median coherency is 0.23, so the coherency filter removes 82%.
 - **(c)** The rest, 345 obs on 143 tiles, are assimilated (§2.2).
 

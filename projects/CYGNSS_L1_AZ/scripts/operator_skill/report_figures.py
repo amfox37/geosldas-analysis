@@ -255,7 +255,7 @@ def fig_weakh(a):
     ax.set_ylabel('monitor MSE change vs OL (%)')
     ax.set_title('(c) monitor O-F in the same tile x month cells', loc='left', fontsize=9)
     ax.legend(loc='upper right')
-    fig.suptitle('The weak-H failure mode: H(x) predicts almost no coherent return while the observation is normal')
+    fig.suptitle('The weak-H failure mode: H(x) predicts an extremely weak return while the observation is normal')
     fig.tight_layout()
     save(fig, 'fig03_weak_h_failure_mode.png')
 

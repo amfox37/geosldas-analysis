@@ -1,5 +1,11 @@
 # Does the CYGNSS L1 `coherency_state`/`coherency_ratio` flag predict L1-operator fit?
 
+> **Correction, 2026-11-30.** The prediction below is kept as recorded, but its premise was wrong. The flat Fresnel term is only R_t; roughness and
+> vegetation are in the tile coefficients C_t. IGOT sums scattered power (geometric-optics limit of Kirchhoff scattering) and has no separate coherent
+> term, so it does not predict a better fit for coherent returns. The statistics are unaffected. The current 0.40–2.16 screen rests on
+> measured errors (`docs/cygl1_obs_quality_vs_qc_report.md`), not on this prediction. **Untested:** a missing coherent term could help explain the
+> positive bias of coherent returns here and in the top coherency decile (+1.35 dB).
+
 Follow-up to `cygl1_operator_diagnosis.md` (L1-vs-L3 operator diagnosis). Scripts:
 `scripts/extract_cygl1_coherency_join.py`, `scripts/analyze_cygl1_coherency_stratification.py`
 (primary, OL run) and `scripts/extract_cygl1_coherency_join_da_secondary.py`,

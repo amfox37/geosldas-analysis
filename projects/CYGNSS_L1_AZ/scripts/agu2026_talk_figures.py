@@ -1,0 +1,496 @@
+"""Figures and slide mockup for the AGU 2026 talk "Reflections versus Retrievals" (10 min including questions).
+
+Figures are made at their final size for a 13.33 x 7.5 in slide (insert at 100%), as PNG (300 dpi) and PDF, in
+output/agu2026_talk/v2/. mockup.pdf shows every slide with its figure at real size. Numbers are recomputed from local
+products and checked against the project reports. operator_panels.npz comes from agu2026_talk_operator_data.py.
+Usage: /Users/amfox/mamba/envs/regrid/bin/python scripts/agu2026_talk_figures.py
+"""
+import warnings
+from pathlib import Path
+import numpy as np, pandas as pd, xarray as xr
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.collections import PolyCollection
+from matplotlib.patches import FancyBboxPatch, Rectangle
+import cartopy.crs as ccrs, cartopy.feature as cfeature
+
+warnings.filterwarnings("ignore", message="Mean of empty slice")
+PROJ = Path(__file__).resolve().parents[1]
+DATA = PROJ / "output" / "agu2026_talk"
+OUT = DATA / "v2"; OUT.mkdir(parents=True, exist_ok=True)
+STATS = PROJ / "output" / "cygl1_fixedop_2020_2022_stats"
+ISMN = PROJ / "output" / "ismn_fixedop_20200101_20221231"
+BD = PROJ / "output" / "benefit_drivers"
+C = {"L1": "#D55E00", "L3": "#0072B2", "SMAP": "#009E73"}                 # project colours (Okabe-Ito)
+TAG = {"L1": "full_xc015_coh040216_fixedop", "L3": "l3_fixedop", "SMAP": "smap_fixedop"}
+INK, GREY = "#222222", "#6b6b6b"
+NB = 4000
+plt.rcParams.update({"font.family": "Arial", "font.size": 18, "axes.titlesize": 19, "axes.labelsize": 18, "xtick.labelsize": 16,
+                     "ytick.labelsize": 16, "legend.fontsize": 16, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.linewidth": 1.2, "pdf.fonttype": 42, "mathtext.fontset": "custom", "mathtext.rm": "Arial",
+                     "mathtext.it": "Arial:italic", "mathtext.bf": "Arial:bold"})
+SIZES = {}
+
+def save(fig, name):
+    fig.canvas.draw()
+    W, H = fig.get_size_inches() * fig.dpi
+    for t in fig.findobj(matplotlib.text.Text):
+        if t.get_visible() and t.get_text().strip():
+            b = t.get_window_extent()
+            assert b.x0 > -2 and b.y0 > -2 and b.x1 < W + 2 and b.y1 < H + 2, (name, "text outside figure", t.get_text())
+    for ext in ("png", "pdf"):
+        fig.savefig(OUT / f"{name}.{ext}", dpi=300, facecolor="white")
+    SIZES[name] = tuple(fig.get_size_inches()); plt.close(fig)
+    print("wrote", name, SIZES[name])
+
+def close(a, b, tol, what):
+    assert abs(a - b) <= tol, f"{what}: {a} vs report {b}"
+
+# ---------------------------------------------------------------- data
+tab = pd.read_csv(BD / "analysis_table.csv")
+tiles = pd.read_csv(STATS / "tile_coords.csv")
+area = tab[tab.in_l1_mask.astype(bool)].copy()
+assert len(area) == 552
+iv = pd.read_csv(BD / "discover" / "tc_iv_per_tile.csv").set_index("tile_axis_index")
+area = area.join(iv[["i_indg", "j_indg"]], on="tile_axis_index")
+
+def stats(kind, arm):
+    pre = "DA_paired" if kind == "DA" else "OL_paired_monitor_xmask"
+    return xr.open_dataset(STATS / "stats" / f"temporal_stats_{pre}_{TAG[arm]}_20200101_20221231.nc4")
+
+GROUP = {"SMAP Tb": [4, 5, 6, 7], "SMOS Tb": [0, 1, 2, 3], "ASCAT": [8, 9, 10]}
+
+def pooled_sd(ds, s, idx):
+    n, mu, sd = (np.asarray(ds[v].values[idx, s], float) for v in ("N_data", "OmF_mean", "OmF_stdv"))
+    ok = (n > 0) & np.isfinite(mu) & np.isfinite(sd)
+    n, mu, sd = n[ok], mu[ok], sd[ok]; m = (n * mu).sum() / n.sum()
+    return np.sqrt((n * (sd ** 2 + mu ** 2)).sum() / n.sum() - m ** 2)
+
+omf = {}
+for arm in TAG:
+    da, ol = stats("DA", arm), stats("OL", arm)
+    for g, sp in GROUP.items():
+        omf[arm, g] = np.mean([100 * (pooled_sd(da, s, area.tile_axis_index.values) / pooled_sd(ol, s, area.tile_axis_index.values) - 1) for s in sp])
+for (arm, g), v in {("L1", "SMAP Tb"): -1.66, ("L1", "SMOS Tb"): -1.35, ("L1", "ASCAT"): 3.21,
+                    ("L3", "SMAP Tb"): -1.76, ("L3", "SMOS Tb"): -1.36, ("L3", "ASCAT"): -4.24}.items():
+    close(omf[arm, g], v, 0.011, f"O-F {arm} {g}")
+print("O-F, L1 area:", {k: round(v, 2) for k, v in omf.items()})
+
+# in situ: same selection as paper Fig. 9
+st = pd.read_csv(ISMN / "ismn_skill_stations.csv")
+cnt = pd.read_csv(ISMN / "tile_l1_obs_count_2020_2022.csv").set_index("tile_index").n_l1_obs
+st = st[st.tile_index.map(cnt) >= 100]
+
+def insitu(dom, arm, metric="R", seed=1):
+    w = st[st.domain == dom].pivot_table(index=["station_key", "tile_index"], columns="run", values=metric).dropna()
+    d = w[{"L1": "L1coh"}.get(arm, arm)] - w["OL"]
+    g = [x.to_numpy() for _, x in d.groupby(level="tile_index")]
+    rng = np.random.default_rng(seed)
+    b = [np.concatenate([g[k] for k in rng.integers(0, len(g), len(g))]).mean() for _ in range(NB)]
+    return d.mean(), *np.percentile(b, [2.5, 97.5]), np.array([x.mean() for x in g]), len(d)
+INS = {(dom, a): insitu(dom, a) for dom in ("surface", "rz") for a in C}
+for k, v in {("rz", "L1"): 0.0435, ("rz", "L3"): 0.0117, ("rz", "SMAP"): 0.0661, ("surface", "L1"): 0.0066,
+             ("surface", "L3"): 0.0045, ("surface", "SMAP"): 0.0672}.items():
+    close(INS[k][0], v, 1e-4, f"in situ {k}")
+assert (INS["rz", "L1"][3] > 0).sum() == 17 and len(INS["rz", "L1"][3]) == 19
+
+def block_ci(values, block, stat, seed=1):
+    ok = np.isfinite(values).all(axis=0); v, b = values[:, ok], np.asarray(block)[ok]
+    groups = [np.flatnonzero(b == u) for u in pd.unique(b)]
+    rng = np.random.default_rng(seed)
+    boot = [stat(v[:, np.concatenate([groups[k] for k in rng.integers(0, len(groups), len(groups))])]) for _ in range(NB)]
+    return stat(v), *np.percentile(boot, [2.5, 97.5]), int(ok.sum())
+
+# other satellite references, 2 x 2 degree blocks (as in the IV/TC report)
+b2 = (np.floor(area.com_lat / 2) * 1000 + np.floor(area.com_lon / 2)).to_numpy()
+REF = [("ascat", "ASCAT", "d_iv_R_ascatH121_{}_minus_OL"), ("smap", "SMAP L3", "d_iv_R_smapL3_{}_minus_OL"),
+       ("tc", "Triple collocation", "d_tc_R2mod_{}_minus_OL")]
+SAT = {}
+for key, _, col in REF:
+    for arm in ("L1", "L3"):
+        x = iv.loc[area.tile_axis_index, col.format(arm)].to_numpy()[None, :]
+        SAT[key, arm] = block_ci(x, b2, lambda v: v[0].mean())
+for k, v in {("smap", "L1"): 0.0008, ("smap", "L3"): 0.0208, ("ascat", "L1"): -0.0025, ("ascat", "L3"): 0.0147,
+             ("tc", "L1"): -0.0070, ("tc", "L3"): 0.0349}.items():
+    close(SAT[k][0], v, 1e-4, f"satellite {k}")
+print("other satellites:", {k: tuple(np.round(v, 4)) for k, v in SAT.items()})
+
+# per-tile SMAP Tb change and operator skill
+def tile_pct(arm, sp, nmin=50):
+    d, o = stats("DA", arm), stats("OL", arm)
+    D, O, n = d.OmF_stdv.values[:, sp], o.OmF_stdv.values[:, sp], d.N_data.values[:, sp]
+    with np.errstate(all="ignore"):
+        return np.nanmean(np.where((n >= nmin) & (O > 0), 100 * (D - O) / O, np.nan), axis=1)
+for arm in ("L1", "L3"):
+    area["smap_" + arm] = tile_pct(arm, GROUP["SMAP Tb"])[area.tile_axis_index.values]
+area["tercile"] = np.digitize(area.op_rs_smterm, area.op_rs_smterm.quantile([1 / 3, 2 / 3]).values)
+b3 = (area.i_indg // 3 * 10000 + area.j_indg // 3).to_numpy()
+TER = {}
+for k in range(3):
+    s = (area.tercile == k).to_numpy()
+    v = np.vstack([area.smap_L1, area.smap_L3])[:, s]
+    for arm, f in (("L1", lambda x: np.median(x[0])), ("L3", lambda x: np.median(x[1]))):
+        TER[k, arm] = block_ci(v, b3[s], f)
+for k, v in {(0, "L1"): 0.07, (2, "L1"): -2.01, (0, "L3"): -1.83, (2, "L3"): -0.35}.items():
+    close(TER[k][0], v, 0.011, f"tercile {k}")
+print("terciles:", {k: tuple(np.round(v, 2)) for k, v in TER.items()})
+
+# ---------------------------------------------------------------- helpers
+def edges(c):
+    c = np.unique(np.round(np.asarray(c, float), 4)); m = 0.5 * (c[:-1] + c[1:])
+    return c, np.r_[2 * c[0] - m[0], m, 2 * c[-1] - m[-1]]
+XC, XE = edges(tiles.com_lon); YC, YE = edges(tiles.com_lat)
+
+def base_map(fig, rect, extent=(-118.0, -106.2, 29.4, 38.4)):
+    ax = fig.add_axes(rect, projection=ccrs.PlateCarree()); ax.set_extent(extent, crs=ccrs.PlateCarree())
+    for feat, lw in ((cfeature.STATES, 0.8), (cfeature.BORDERS, 1.2), (cfeature.COASTLINE, 1.0)):
+        ax.add_feature(feat.with_scale("50m"), linewidth=lw, edgecolor="0.25", facecolor="none", zorder=3)
+    return ax
+
+def fill(ax, lon, lat, val, **kw):
+    ix, iy = np.searchsorted(XC, np.round(lon, 4)), np.searchsorted(YC, np.round(lat, 4))
+    pc = PolyCollection([[(XE[i], YE[j]), (XE[i + 1], YE[j]), (XE[i + 1], YE[j + 1]), (XE[i], YE[j + 1])] for i, j in zip(ix, iy)],
+                        transform=ccrs.PlateCarree(), linewidths=0, **kw)
+    if val is not None:
+        pc.set_array(np.ma.masked_invalid(np.asarray(val, float)))
+    ax.add_collection(pc); return pc
+
+# ---------------------------------------------------------------- slide 2: L1 and L3 pathways
+def fig_paths():
+    W, H = 12.3, 4.4
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+    def box(x, y, w, text, col, face="white", h=1.15):
+        ax.add_patch(FancyBboxPatch((x, y - h / 2), w, h, boxstyle="round,pad=0,rounding_size=0.12", fc=face, ec=col, lw=2.5))
+        ax.text(x + w / 2, y, text, ha="center", va="center", fontsize=17, linespacing=1.2)
+    def arrow(p, q, col):
+        ax.annotate("", xy=q, xytext=p, arrowprops=dict(arrowstyle="-|>", lw=3, color=col, mutation_scale=22, shrinkA=0, shrinkB=0))
+    y3, y1 = 3.2, 1.1
+    box(0.15, 2.15, 2.1, "CYGNSS\ndelay-Doppler\nmap", GREY, "#f2f2f2", 1.5)
+    arrow((2.25, 2.45), (3.2, y3), C["L3"]); arrow((2.25, 1.85), (3.2, y1), C["L1"])
+    box(3.2, y3, 2.7, "Retrieval\n(UCAR/CU)", C["L3"]); arrow((5.9, y3), (6.7, y3), C["L3"])
+    box(6.7, y3, 2.5, "Soil moisture\n(Level 3)", C["L3"])
+    box(3.2, y1, 2.7, "Reflectivity, 3×5 bins\n(Level 1)", C["L1"])
+    box(6.7, y1, 2.5, "Compare with\nH(model state)", C["L1"], "#fff1e6"); arrow((5.9, y1), (6.7, y1), C["L1"])
+    box(10.0, 2.15, 2.15, "GEOS LDAS\nensemble\nKalman filter", GREY, "#f2f2f2", 1.5)
+    arrow((9.2, y3), (10.0, 2.5), C["L3"]); arrow((9.2, y1), (10.0, 1.8), C["L1"])
+    ax.text(3.2, 4.08, "Retrievals: the physics is in the retrieval", color=C["L3"], fontsize=18, fontweight="bold", va="center")
+    ax.text(3.2, 0.22, "Reflections: the physics is in the observation operator", color=C["L1"], fontsize=18, fontweight="bold", va="center")
+    save(fig, "slide02_l1_vs_l3_paths")
+
+# ---------------------------------------------------------------- slide 3: IGOT physics
+# As coded in IGOT comp_sigma0 (Melebari et al. 2023, eqs. 46-47) with vegetation applied per tile in production.
+# Roughness values: run_config.ini of the bundled production group (sig_slope_deg = 0.4, sig_short = 0.01 m).
+def fig_igot():
+    W, H = 12.4, 4.35
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+    GEO, RGH, VEG = "#555555", "#7b3294", "#3b7d23"
+    y = 3.42
+    ax.text(0.15, y, r"$\sigma_0\;=$", fontsize=27, va="center")
+    items = [(1.25, 1.95, r"$\Gamma(m_v)$", "Soil reflectivity", C["L1"]), (3.45, 1.95, r"$A$", "Vegetation", VEG),
+             (5.65, 1.95, r"$G$", "Scattering geometry", GEO), (7.85, 1.95, r"$P(\mathrm{slope})$", "Slope alignment", RGH),
+             (10.05, 2.2, r"$e^{-(q_z\sigma_S)^2}$", "Small-scale loss", RGH)]
+    for i, (x, w, sym, lab, col) in enumerate(items):
+        ax.add_patch(FancyBboxPatch((x, y - 0.42), w, 0.84, boxstyle="round,pad=0,rounding_size=0.1", lw=2.5, ec=col,
+                                    fc="#fff1e6" if i == 0 else "white"))
+        ax.text(x + w / 2, y, sym, ha="center", va="center", fontsize=23)
+        ax.text(x + w / 2, y - 0.66, lab, ha="center", va="center", fontsize=16, color=col, fontweight="bold")
+        if i:
+            ax.text(x - 0.125, y, "×", ha="center", va="center", fontsize=20)
+    ax.text(1.25 + 1.95 / 2, 4.12, "changes with the model", ha="center", fontsize=15, color=C["L1"], va="center")
+    ax.plot([3.45, 12.25], [3.97, 3.97], color=GEO, lw=1.5)
+    ax.text(7.85, 4.15, "fixed for each observation", ha="center", fontsize=15, color=GEO, va="center")
+    # three roughness scales (sketches, not to scale)
+    t = np.linspace(0, 1, 400)
+    prof = [0.30 * np.sin(2 * np.pi * 1.1 * t + 0.4) + 0.12 * np.sin(2 * np.pi * 2.7 * t),
+            0.20 * (t - 0.5) + 0.07 * np.sin(2 * np.pi * 4 * t) + 0.04 * np.sin(2 * np.pi * 7.3 * t + 1),
+            0.07 * np.sin(2 * np.pi * 13 * t) + 0.05 * np.sin(2 * np.pi * 21 * t + 0.7)]
+    text = [("Terrain", "Copernicus DEM, ~30 m", "sets slope and delay"), ("Slopes below the DEM", "one value: 0.4°", "spread in P(slope)"),
+            ("Microwave scale", "one value: 1 cm", "height σ$_S$")]
+    ax.text(0.15, 2.22, "Three roughness scales", fontsize=18, fontweight="bold", color=RGH, va="center")
+    for k, (q, (a, b, c)) in enumerate(zip(prof, text)):
+        x0 = 0.45 + 4.1 * k; base = 1.48
+        ax.fill_between(x0 + 3.3 * t, base - 0.48, base + q, color="#d9c7a8", lw=0); ax.plot(x0 + 3.3 * t, base + q, color="#6b4e1f", lw=2.5)
+        ax.text(x0 + 1.65, 0.78, a, ha="center", va="center", fontsize=17, fontweight="bold")
+        ax.text(x0 + 1.65, 0.46, b, ha="center", va="center", fontsize=16, color=INK if k == 0 else RGH, fontweight="normal" if k == 0 else "bold")
+        ax.text(x0 + 1.65, 0.16, c, ha="center", va="center", fontsize=15, color=GREY)
+        if k:
+            ax.text(x0 - 0.4, 1.45, "›", fontsize=34, ha="center", va="center", color=GREY)
+    save(fig, "slide03_igot")
+
+# ---------------------------------------------------------------- slide 4: operator
+def fig_operator():
+    z = np.load(DATA / "operator_panels.npz"); ext = z["extent"]
+    W, H = 12.6, 4.15; s, y0 = 2.5, 0.75
+    fig = plt.figure(figsize=(W, H))
+    left = [0.5, 3.6, 6.7, 9.8]
+    axes = [fig.add_axes([x / W, y0 / H, s / W, s / H]) for x in left]
+    cax = [fig.add_axes([x / W, 0.42 / H, s / W, 0.13 / H]) for x in left]
+    boxes = dict(zip(z["box_tile"].tolist(), z["box"])); owner = int(z["owner"])
+    d = np.where(z["ddm"] > 0, z["ddm"], np.nan); a = axes[0]
+    im0 = a.imshow(10 * np.log10(d), origin="lower", cmap="viridis", aspect="auto", vmin=-40)
+    r0, r1, c0, c1 = z["crop"]
+    a.add_patch(Rectangle((c0 - 0.5, r0 - 0.5), c1 - c0, r1 - r0, fill=False, ec="white", lw=3))
+    a.set_xticks([]); a.set_yticks([]); a.set_ylabel("Delay", fontsize=16); a.set_xlabel("Doppler", fontsize=16, labelpad=2)
+    cax[0].remove()
+    def geo(a, arr, **kw):
+        im = a.imshow(np.ma.masked_invalid(arr), extent=ext, origin="upper", aspect="auto", interpolation="nearest", **kw)
+        a.set_xlim(ext[0], ext[1]); a.set_ylim(ext[2], ext[3]); a.set_xticks([]); a.set_yticks([]); return im
+    c = np.log10(np.where(z["contrib"] > 0, z["contrib"], np.nan)); top = np.nanmax(c)
+    axes[1].imshow(z["dem"], extent=ext, origin="upper", aspect="auto", cmap="Greys", alpha=0.45)
+    im1 = geo(axes[1], np.where(c > top - 3, c, np.nan) - top, cmap="magma", vmin=-3, vmax=0)
+    def tile_fill(a, vals, cmap, lo, hi, only=None):
+        norm = matplotlib.colors.Normalize(lo, hi)
+        for t, (w, e, so, n) in boxes.items():
+            if only is None or t in only:
+                a.add_patch(Rectangle((w, so), e - w, n - so, fc=plt.get_cmap(cmap)(norm(vals[t])), ec="none", zorder=1))
+        a.set_xlim(ext[0], ext[1]); a.set_ylim(ext[2], ext[3]); a.set_xticks([]); a.set_yticks([])
+        return matplotlib.cm.ScalarMappable(norm, cmap)
+    share = 100 * z["share"]; sup = set(z["support"].tolist())
+    im2 = tile_fill(axes[2], share, "Blues", 0, 100, sup)
+    for t in sup:
+        if t in boxes and share[t] >= 1:
+            w, e, so, n = boxes[t]
+            axes[2].text((w + e) / 2, (so + n) / 2, f"{share[t]:.0f}%", ha="center", va="center", fontsize=18,
+                         fontweight="bold" if t == owner else "normal", color="white" if share[t] > 50 else INK, zorder=5)
+    lim = max(abs(z["dsfmc"][t]) for t in boxes)
+    im3 = tile_fill(axes[3], z["dsfmc"], "BrBG", -lim, lim)
+    for a in axes[1:]:
+        for t, (w, e, so, n) in boxes.items():
+            a.add_patch(Rectangle((w, so), e - w, n - so, fill=False, ec=INK, lw=3.0 if t == owner else 0.7, zorder=4 if t != owner else 6))
+        if a is not axes[2]:
+            a.plot(*z["sp"], "x", color="white" if a is axes[3] else INK, ms=9, mew=2.5, zorder=7)
+    for im, cx, ticks, labels in ((im1, cax[1], [-3, -2, -1, 0], ["0.001", "0.01", "0.1", "1"]),
+                                  (im2, cax[2], [0, 50, 100], ["0", "50", "100"]),
+                                  (im3, cax[3], [-0.06, 0, 0.06], ["−0.06", "0", "+0.06"])):
+        cb = fig.colorbar(im, cax=cx, orientation="horizontal"); cb.set_ticks(ticks, labels=labels); cb.ax.tick_params(labelsize=14, pad=2)
+    for a, t in zip(axes, ["1. Observe\nSum 3×5 bins", "2. Predict each pixel\nRelative contribution", "3. Sum: C$_t$ × R$_t$\nShare of prediction (%)",
+                           "4. Update\nSoil moisture (m³/m³)"]):
+        a.set_title(t, fontsize=17, pad=7, linespacing=1.15)
+    for sp in (sp for a in axes for sp in a.spines.values()):
+        sp.set_visible(True); sp.set_linewidth(1.0)
+    for x0, x1 in zip(left[:-1], left[1:]):
+        fig.text(((x0 + s) + x1) / 2 / W, (y0 + s / 2) / H, "›", fontsize=34, ha="center", va="center", color=GREY)
+    save(fig, "slide04_operator")
+
+# ---------------------------------------------------------------- slide 5: domain
+def fig_domain():
+    W, H = 6.4, 5.5
+    fig = plt.figure(figsize=(W, H))
+    ax = base_map(fig, [0.02, 0.17, 0.96, 0.81], (-118.2, -105.8, 29.0, 40.1))
+    n = tab.n_l1_obs.to_numpy(float); has = n > 0
+    fill(ax, tab.com_lon[~has], tab.com_lat[~has], None, facecolor="0.88")
+    pc = fill(ax, tab.com_lon[has], tab.com_lat[has], n[has], cmap="YlOrBr", norm=matplotlib.colors.Normalize(0, np.percentile(n[has], 98)))
+    s = st[st.domain == "surface"].drop_duplicates("station_key"); r = st[st.domain == "rz"].drop_duplicates("station_key")
+    lon, lat = ("station_lon", "station_lat") if "station_lon" in st else ("lon", "lat")
+    ax.plot(s[lon], s[lat], "o", ms=9, mfc="white", mec=INK, mew=1.5, transform=ccrs.PlateCarree(), zorder=5, label="Surface site")
+    ax.plot(r[lon], r[lat], "o", ms=5, mfc=INK, mec=INK, transform=ccrs.PlateCarree(), zorder=6, label="Root-zone site")
+    ax.legend(loc="upper left", fontsize=14, framealpha=0.95, handletextpad=0.2)
+    cb = fig.colorbar(pc, cax=fig.add_axes([0.14, 0.125, 0.72, 0.028]), orientation="horizontal", extend="max")
+    cb.ax.tick_params(labelsize=14); cb.set_label("CYGNSS Level-1 observations per tile, 2020–2022", fontsize=15)
+    save(fig, "slide05_domain")
+
+# ---------------------------------------------------------------- slide 6: O-F
+def fig_omf():
+    W, H = 12.0, 4.6
+    fig = plt.figure(figsize=(W, H))
+    axL = fig.add_axes([0.085, 0.13, 0.50, 0.70]); axR = fig.add_axes([0.69, 0.13, 0.29, 0.70])
+    G = list(GROUP)
+    for i, g in enumerate(G):
+        for k, arm in enumerate(("L1", "L3")):
+            v = omf[arm, g]; x = i + (k - 0.5) * 0.38
+            axL.bar(x, v, 0.34, color=C[arm], label=f"{arm} assimilation" if i == 0 else None, zorder=2)
+            axL.text(x, v + (0.18 if v > 0 else -0.18), f"{v:+.2f}".replace("-", "−"), ha="center", va="bottom" if v > 0 else "top", fontsize=16)
+        v = omf["SMAP", g]; own = g == "SMAP Tb"
+        axR.bar(i, v, 0.6, color="white" if own else C["SMAP"], edgecolor=C["SMAP"], hatch="//" if own else None, lw=2, zorder=2)
+        axR.text(i, v + (0.6 if v > 0 else -0.6), f"{v:+.1f}".replace("-", "−"), ha="center", va="bottom" if v > 0 else "top", fontsize=17)
+    for ax, lim in ((axL, 6), (axR, 20)):
+        ax.axhline(0, color=INK, lw=1.4, zorder=3); ax.set_ylim(-lim, lim); ax.set_xlim(-0.6, 2.6)
+        ax.yaxis.grid(True, color="0.9"); ax.set_axisbelow(True); ax.spines["bottom"].set_visible(False)
+        ax.set_xticks(range(3), G); ax.tick_params(axis="x", length=0)
+    axL.set_ylabel("Change in O−F std. dev. (%)"); axL.legend(loc="upper left", frameon=False)
+    axL.set_title("L1 and L3 assimilation", loc="left", fontweight="bold")
+    axR.set_title("SMAP assimilation", loc="left", fontweight="bold", color=C["SMAP"])
+    axR.text(-0.55, 18.8, "Note the larger scale\nHatched: assimilated data", fontsize=14, color=GREY, va="top")
+    save(fig, "slide06_omf")
+
+# ---------------------------------------------------------------- slide 7: in situ
+def fig_insitu():
+    W, H = 12.0, 4.7
+    fig, axes = plt.subplots(1, 2, figsize=(W, H), sharey=True)
+    fig.subplots_adjust(left=0.095, right=0.985, top=0.88, bottom=0.12, wspace=0.07)
+    rng = np.random.default_rng(3)
+    for ax, dom, name in zip(axes, ("surface", "rz"), ("Surface", "Root zone")):
+        for i, arm in enumerate(C):
+            m, lo, hi, t, ns = INS[dom, arm]
+            ax.plot(i - 0.17 + rng.uniform(-0.09, 0.09, t.size), t, "o", ms=7, mfc=C[arm], mec="none", alpha=0.40, zorder=2)
+            sig = lo > 0 or hi < 0
+            ax.errorbar(i + 0.2, m, yerr=[[m - lo], [hi - m]], fmt="o", ms=14, color=C[arm], mfc=C[arm] if sig else "white", mew=2.5,
+                        elinewidth=3, capsize=7, capthick=2.5, zorder=4)
+        ax.axhline(0, color=INK, lw=1.4, zorder=1); ax.set_xlim(-0.55, 2.6)
+        ax.set_xticks(range(3), [f"{a} DA" for a in C], fontsize=18); ax.tick_params(axis="x", length=0)
+        ax.yaxis.grid(True, color="0.9"); ax.set_axisbelow(True); ax.spines["bottom"].set_visible(False)
+        ax.set_title(f"{name}  ({ns} stations, {t.size} tiles)", loc="left", fontweight="bold")
+    allv = np.concatenate([np.r_[v[3], v[1], v[2]] for v in INS.values()]); pad = 0.08 * np.ptp(allv)
+    lo_y, hi_y = allv.min() - pad, allv.max() + pad
+    axes[0].set_yticks([v for v in np.arange(-0.4, 0.61, 0.1).round(1) if lo_y < v < hi_y]); axes[0].set_ylim(lo_y, hi_y)
+    axes[0].set_ylabel("Change in correlation (R)\nvs open loop")
+    save(fig, "slide07_insitu")
+
+# ---------------------------------------------------------------- slide 8: satellite references
+def fig_sat():
+    W, H = 12.0, 4.1
+    fig = plt.figure(figsize=(W, H))
+    axA = fig.add_axes([0.095, 0.15, 0.53, 0.69]); axB = fig.add_axes([0.74, 0.15, 0.25, 0.69])
+    def pt(ax, x, key, arm):
+        m, lo, hi, n = SAT[key, arm]; sig = lo > 0 or hi < 0
+        ax.errorbar(x, m, yerr=[[m - lo], [hi - m]], fmt="o", ms=14, color=C[arm], mfc=C[arm] if sig else "white", mew=2.5,
+                    elinewidth=3, capsize=7, capthick=2.5, zorder=3)
+        up = (key, arm) == ("smap", "L1")                       # keep this label off the zero line
+        ax.text(x + 0.07, m + (0.0024 if up else 0), f"{m:+.3f}".replace("-", "−"), fontsize=16, va="center", color=INK)
+    for i, key in enumerate(("ascat", "smap")):
+        for k, arm in enumerate(("L1", "L3")):
+            pt(axA, i - 0.07 + (k - 0.5) * 0.44, key, arm)
+    for k, arm in enumerate(("L1", "L3")):
+        pt(axB, (k - 0.5) * 0.46, "tc", arm)
+    axA.axvspan(0.5, 1.55, color="#f1f1f1", lw=0, zorder=0); axB.set_facecolor("#f1f1f1")
+    nA, nS = (SAT[k, "L1"][3] for k in ("ascat", "smap")); nT = f'{SAT["tc", "L3"][3]}–{SAT["tc", "L1"][3]}'
+    axA.set_xlim(-0.5, 1.55); axA.set_xticks([0, 1], [f"vs ASCAT ({nA} tiles)", f"vs SMAP L3 ({nS} tiles)"], fontsize=17)
+    axB.set_xlim(-0.5, 0.65); axB.set_xticks([0], [f"ASCAT + SMAP L3 ({nT} tiles)"], fontsize=15)
+    for ax in (axA, axB):
+        ax.axhline(0, color=INK, lw=1.4, zorder=1); ax.tick_params(axis="x", length=0); ax.spines["bottom"].set_visible(False)
+        ax.yaxis.grid(True, color="0.85"); ax.set_axisbelow(True)
+    axA.set_ylim(-0.012, 0.032); axB.set_ylim(-0.035, 0.065)
+    assert min(SAT[k, a][1] for k in ("ascat", "smap") for a in ("L1", "L3")) > -0.012 and max(SAT[k, a][2] for k in ("ascat", "smap") for a in ("L1", "L3")) < 0.032
+    assert min(SAT["tc", a][1] for a in ("L1", "L3")) > -0.035 and max(SAT["tc", a][2] for a in ("L1", "L3")) < 0.065
+    axA.set_yticks([-0.01, 0, 0.01, 0.02, 0.03]); axB.set_yticks([-0.02, 0, 0.02, 0.04, 0.06])
+    axA.set_ylabel("Change vs open loop")
+    axA.set_title("Anomaly correlation", loc="left", fontweight="bold"); axB.set_title("Triple collocation R²", loc="left", fontweight="bold")
+    h = [plt.Line2D([], [], marker="o", ls="", ms=12, color=C[a], label=f"{a} DA") for a in ("L1", "L3")]
+    axA.legend(handles=h, loc="upper left", frameon=False, handletextpad=0.1)
+    save(fig, "slide08_satellite_references")
+
+# ---------------------------------------------------------------- slide 9: where L1 helps
+def fig_where():
+    W, H = 12.7, 4.6
+    fig = plt.figure(figsize=(W, H))
+    diff = area.smap_L1 - area.smap_L3
+    for x, val, cmap, lim, title, ticks in (
+            (0.008, area.op_rs_smterm, "PuOr_r", 0.6, "Operator soil-moisture skill", [-0.6, 0, 0.6]),
+            (0.318, diff, "RdBu_r", 6, "SMAP Tb change: L1 − L3", [-6, 0, 6])):
+        ax = base_map(fig, [x, 0.215, 0.295, 0.68])
+        pc = fill(ax, area.com_lon, area.com_lat, val, cmap=cmap, norm=matplotlib.colors.Normalize(-lim, lim))
+        ax.set_title(title, fontsize=17, fontweight="bold", pad=7)
+        cb = fig.colorbar(pc, cax=fig.add_axes([x + 0.04, 0.155, 0.215, 0.032]), orientation="horizontal", extend="both", ticks=ticks)
+        cb.ax.tick_params(labelsize=14)
+        cb.set_label("rank correlation" if lim < 1 else "points (blue: L1 better)", fontsize=15, labelpad=1)
+    ax = fig.add_axes([0.715, 0.215, 0.275, 0.68])
+    for arm, dx, mk in (("L1", -0.07, "o"), ("L3", 0.07, "s")):
+        m, lo, hi = (np.array([TER[k, arm][j] for k in range(3)]) for j in range(3))
+        ax.errorbar(np.arange(3) + dx, m, yerr=[m - lo, hi - m], fmt=mk + "-", ms=11, lw=3, color=C[arm], capsize=6, capthick=2.2, elinewidth=2.4, label=f"{arm} DA")
+    ax.axhline(0, color=INK, lw=1.4, zorder=1); ax.set_xlim(-0.35, 2.35); ax.set_ylim(-3.2, 1.6)
+    ax.set_xticks(range(3), ["Low", "Middle", "High"]); ax.set_yticks([-3, -2, -1, 0, 1])
+    ax.set_xlabel("Operator soil-moisture skill"); ax.set_ylabel("SMAP Tb O−F change (%)", fontsize=16, labelpad=2)
+    ax.yaxis.grid(True, color="0.9"); ax.set_axisbelow(True); ax.legend(loc="upper right", frameon=False, ncols=2, columnspacing=1, handletextpad=0.4)
+    save(fig, "slide09_where_l1_helps")
+
+# ---------------------------------------------------------------- slide 10: room to improve
+def fig_improve():
+    W, H = 12.0, 3.5
+    sm, geom = area.op_sd_smterm.median(), area.op_sd_geom.median()
+    close(sm, 1.01, 0.01, "SM term std"); close(geom, 2.78, 0.01, "geometry term std")
+    fig = plt.figure(figsize=(W, H))
+    a = fig.add_axes([0.16, 0.22, 0.31, 0.60]); b = fig.add_axes([0.65, 0.22, 0.335, 0.60])
+    for i, (lab, v, col) in enumerate((("Soil moisture", sm, C["L1"]), ("Geometry term", geom, "#8c8c8c"), ("Assumed obs. error", 2.75, "#c9c9c9"))):
+        a.barh(i, v, 0.62, color=col); a.text(v + 0.06, i, f"{v:.1f}" if lab[0] != "A" else "2.75", va="center", fontsize=17)
+    a.set_yticks(range(3), ["Soil moisture\nterm", "Geometry\nterm", "Assumed\nobs. error"]); a.set_ylim(2.5, -0.5); a.set_xlim(0, 3.4)
+    a.set_xlabel("Standard deviation (dB)"); a.set_title("The signal is small", loc="left", fontweight="bold")
+    # range of the mean scaled innovation across each variable (operator-skill report, Fig. 2 table)
+    for i, (lab, lo, hi) in enumerate((("Signal-to-noise", -0.58, 0.90), ("Incidence angle", -0.74, 0.59), ("Spacecraft", -0.47, 0.38), ("Vegetation opacity", -0.10, 0.27))):
+        b.plot([lo, hi], [i, i], lw=13, color=C["L1"] if i < 3 else "#e7b48f", solid_capstyle="butt")
+    b.axvline(0, color=INK, lw=1.4); b.set_yticks(range(4), ["Signal-to-noise", "Incidence angle", "Spacecraft", "Vegetation opacity"]); b.set_ylim(3.6, -0.6)
+    b.set_xlim(-1.1, 1.1); b.set_xlabel("Range of mean O−F after scaling (dB)"); b.set_title("Residual errors have structure", loc="left", fontweight="bold")
+    a.set_xticks([0, 1, 2, 3]); b.set_xticks([-1, -0.5, 0, 0.5, 1], ["−1", "−0.5", "0", "0.5", "1"])
+    for ax in (a, b):
+        ax.xaxis.grid(True, color="0.9"); ax.set_axisbelow(True); ax.tick_params(axis="y", length=0)
+    save(fig, "slide10_room_to_improve")
+
+for f in (fig_paths, fig_igot, fig_operator, fig_domain, fig_omf, fig_insitu, fig_sat, fig_where, fig_improve):
+    f()
+
+# ---------------------------------------------------------------- mockup
+SLIDES = [
+    ("Reflections versus Retrievals:\nComparing CYGNSS Level-1 and Level-3\nSoil Moisture Assimilation", "0:10", None,
+     ["Andrew M. Fox, Rolf H. Reichle, James D. Campbell, Archana Kannan, Qing Liu, Mahta Moghaddam", "Affiliations, logos, session number"]),
+    ("Can we assimilate reflections instead of retrievals?", "0:40", "slide02_l1_vs_l3_paths",
+     ["Hypothesis: Level-1 keeps information that the retrieval loses", "An operator could also carry over to other GNSS-R missions"]),
+    ("IGOT predicts the reflection from terrain, roughness and soil", "0:50", "slide03_igot",
+     ["IGOT adds up scattered power from each ~30 m pixel (geometric optics)", "Only soil reflectivity depends on the model's soil moisture"]),
+    ("Grouping pixels into tiles makes it fast enough for an ensemble", "0:50", "slide04_operator",
+     ["H(x) = 10 log$_{10}$ Σ C$_t$ R$_t$(x).  C$_t$: terrain, geometry, roughness, vegetation",
+      "C$_t$: once per observation (12.4 s).  H(x): 0.035 ms per ensemble member"]),
+    ("One open loop, three assimilation experiments", "0:35", "slide05_domain",
+     ["36 km, 24 members, 2020–2022", "Open loop: no assimilation, sets scaling", "Assimilate one at a time:", "   •  CYGNSS Level-1 reflectivity (L1)",
+      "   •  CYGNSS Level-3 soil moisture (L3)", "   •  SMAP brightness temperature (Tb)", "Same model and forcing", "Sampling, screening and errors differ"]),
+    ("Satellite O−F: L1 and L3 tie on Tb, but split on ASCAT", "0:45", "slide06_omf",
+     ["Negative: closer to the observations (tiles with L1 data; no intervals yet)", "SMAP DA improves Tb far more, but also moves away from ASCAT"]),
+    ("In situ: L1 improves the root zone; SMAP is strongest overall", "0:55", "slide07_insitu",
+     ["L1 root zone: 17 of 19 tiles improve; a few tiles supply much of the gain. Cause not yet known",
+      "Small dots: tiles. Large: station mean, 95% interval (filled: excludes zero)"]),
+    ("Against satellite soil moisture, L3 comes out ahead", "0:40", "slide08_satellite_references",
+     ["Grey: uses SMAP, which is not fully independent of L3 (UCAR/CU is calibrated to SMAP)",
+      "But L3 also wins against ASCAT alone. Filled: 95% interval excludes zero"]),
+    ("L1 adds value where the operator has soil-moisture skill", "1:05", "slide09_where_l1_helps",
+     ["On SMAP Tb, L1 beats L3 in high-skill tiles; in low-skill tiles L1 has no benefit", "This is an association: operator skill also varies with elevation"]),
+    ("This is a first version, with clear room to improve", "0:55", "slide10_room_to_improve",
+     ["IGOT uses one roughness everywhere (0.4° slope spread, 1 cm height)",
+      "Assimilation: raise the error where the signal is weak; allow for along-track correlation",
+      "Next: vary both roughness values and see whether operator skill improves"]),
+    ("Conclusions", "0:35", None,
+     ["Assimilating CYGNSS reflections directly is practical",
+      "Hypothesis partly supported: L1 improves the root zone,\nbut L3 does better against satellite soil moisture",
+      "L1 helps most where the operator has soil-moisture skill:\nimproving the operator and IGOT is the main opportunity",
+      "Work in progress. Next: IGOT tests, then wetting and drying events,\nfootprint variability and other regions"]),
+]
+total = sum(int(t.split(":")[0]) * 60 + int(t.split(":")[1]) for _, t, _, _ in SLIDES)
+assert total == 480, total
+
+too_wide = []
+with PdfPages(OUT / "mockup.pdf") as pdf:
+    for n, (title, t, name, bullets) in enumerate(SLIDES, 1):
+        fig = plt.figure(figsize=(13.33, 7.5)); bg = fig.add_axes([0, 0, 1, 1]); bg.set_xlim(0, 13.33); bg.set_ylim(0, 7.5); bg.axis("off")
+        bg.text(12.95, 0.22, f"{n}  |  {t}", ha="right", fontsize=13, color=GREY)
+        if n == 1:
+            bg.text(6.67, 4.7, title, ha="center", va="center", fontsize=31, fontweight="bold", linespacing=1.3)
+            for k, b in enumerate(bullets):
+                bg.text(6.67, 3.0 - 0.6 * k, b, ha="center", fontsize=19 if k == 0 else 17, color=INK if k == 0 else GREY)
+        else:
+            bg.text(0.5, 6.95, title, fontsize=28, fontweight="bold", va="center")
+            bg.plot([0.5, 12.83], [6.5, 6.5], color="0.8", lw=1.5)
+            if name is None:
+                y = 5.7
+                for b in bullets:
+                    bg.text(0.7, y, "•  " + b.replace("\n", "\n    "), fontsize=23, va="top", linespacing=1.3); y -= 1.2
+            else:
+                w, h = SIZES[name]
+                side = name == "slide05_domain"
+                x0 = 13.33 - 0.45 - w if side else (13.33 - w) / 2
+                y0 = 0.65 if side else 6.35 - h
+                ax = fig.add_axes([x0 / 13.33, y0 / 7.5, w / 13.33, h / 7.5]); ax.imshow(plt.imread(OUT / f"{name}.png")); ax.axis("off")
+                if side:
+                    for k, b in enumerate(bullets):
+                        bg.text(0.5, 5.85 - 0.62 * k, b, fontsize=22, va="center")
+                else:
+                    gap = min(0.55, (y0 - 0.55) / len(bullets)); fs = 21 if len(bullets) < 3 else 19
+                    for k, b in enumerate(bullets):
+                        bg.text(0.6, y0 - 0.22 - gap * k, "•  " + b, fontsize=fs, va="center")
+        fig.canvas.draw()
+        for txt in bg.texts:
+            e = txt.get_window_extent()
+            limit = 13.33 - 0.45 - SIZES["slide05_domain"][0] - 0.1 if name == "slide05_domain" and txt.get_position()[0] < 1 and txt.get_position()[1] < 6.2 else 13.2
+            if e.x1 > limit * fig.dpi or e.x0 < 0 or e.y0 < 0:
+                too_wide.append((n, round(e.x1 / fig.dpi, 1), round(e.y0 / fig.dpi, 2), txt.get_text()))
+        pdf.savefig(fig, dpi=150); fig.savefig(OUT / f"mockup_{n:02d}.png", dpi=75); plt.close(fig)
+assert not too_wide, "text off slide (slide, right edge, bottom edge in inches):\n" + "\n".join(map(str, too_wide))
+print("mockup.pdf:", len(SLIDES), "slides,", total // 60, "min")

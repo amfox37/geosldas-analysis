@@ -174,7 +174,24 @@ IGBP class 7). Intervals are 2° × 2° block bootstrap. All 100 tests are in `o
 ### 7. The fixed-roughness hypothesis
 
 How roughness enters, per the docs: it is fixed inside the IGOT pixel factor and only reshapes the geometry weights, which are frozen in preprocessing. The reflectivity is flat Fresnel
-with no roughness or vegetation term, and H is purely coherent. The σ_S and σ_L values are not yet recovered from MiXIL.
+with no roughness or vegetation term.
+
+*Corrected 2026-11-30 from the local IGOT code (`ForwardModel.comp_sigma0`).* An earlier version called H "purely coherent"; that was wrong.
+IGOT uses the geometric-optics limit of Kirchhoff scattering (Melebari et al. 2023, eqs. 46–47) and sums scattered **power** over DEM pixels, without phase.
+It has no separate coherent term. The coherency ratio is a property of the observation, not of H. Roughness enters at three scales:
+
+| Scale | In IGOT | Value (**to be confirmed for the full 2020–2022 production run**) |
+|---|---|---|
+| Terrain | slope, aspect and delay of each pixel | Copernicus DEM, ~30 m |
+| Slopes not resolved by the DEM, σ_L | spread of the slope distribution | `sig_slope_deg` = 0.4°, the same everywhere |
+| Microwave scale, σ_S | power loss exp[−(q_z σ_S)²] | `sig_short` = 0.01 m, the same everywhere |
+
+The values are from the default `run_config.ini`, which the preprocessing script copies into each group's config, and from all seven local configs checked
+(including the one for the worked example). The production NetCDF file that was checked does not record them, so MiXIL or the Discover configs need to confirm them.
+
+From these formulas alone (not a test of the full operator): relative to an aligned pixel, 1° of slope misalignment costs 14 dB at σ_L = 0.4° and 3 dB at 0.8°.
+This ignores the lower peak of the wider distribution. The σ_S = 1 cm loss is 1.8 dB at 10° incidence and 0.9 dB at 47° (7.4 and 3.5 dB at 2 cm).
+A narrow slope distribution is an untested candidate for the weak-H outliers.
 
 ![Partial associations beyond SM-term skill and obs count](benefit_drivers_figures/B2_partial_spearman_forest.png)
 

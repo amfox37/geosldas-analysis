@@ -13,6 +13,11 @@ coherent-flagged returns (coherency_state==1) should show a TIGHTER/better-fit O
 opposite holds, that's equally informative -- see runs/cygl1_coherency_stratification.md
 for the verdict.
 
+Correction (2026-11-30; prediction above kept as recorded): its premise was wrong. The flat Fresnel
+term is only R_t; roughness and vegetation are in the tile coefficients C_t. IGOT sums scattered power
+(geometric-optics limit of Kirchhoff scattering) and has no separate coherent term, so it does not
+predict a better fit for coherent returns. The computed statistics are unaffected.
+
 Step 3 (obsvar sanity): obsvar is checked for variability before deciding whether to
 report a normalized (z = O-F / sqrt(obsvar)) stratification in addition to raw O-F.
 
