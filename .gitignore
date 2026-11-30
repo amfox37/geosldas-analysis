@@ -54,6 +54,8 @@ spack*.log
 *.double
 *.csv
 !projects/viirs_snow/docs/viirs_scf_reader_test_report_figures/*.csv
+!projects/viirs_snow/docs/viirs_transition_report_figures/C_skill_contrasts.csv
+!projects/viirs_snow/docs/viirs_transition_report_figures/IMS_skill_contrasts_fixed.csv
 
 # Archives
 *.tar.gz
