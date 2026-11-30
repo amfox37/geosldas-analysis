@@ -73,3 +73,22 @@ as it stands. I did not edit `.gitignore`.
 - **2026 MODIS monitoring gap.** The OL, `T_to_J2` and `TA_to_J1J2` have no Aqua or Terra obs from 2026-01-01 (Terra) /
   2026-01-02 (Aqua) to the end (`gmao_ops` ends 2025-12-31); the controls do. This is recorded as zeros, not as an error.
   It makes the SY6 rows of Aqua and Terra in the summary tables low for those three arms.
+
+## J1 vs J2 observation comparison (done 2026-11-29)
+
+Why the J1-only arm adds more snow than the J2-only arm (C8). Observations only; **these scripts do not read
+`config/arms.json`**, they read the VIIRS CMG files directly from `/discover/nobackup/projects/gmao/polarm/JPSS/`.
+Results and interpretation: `docs/viirs_transition_report_figures/J1J2_findings.md`.
+
+- `j1j2_disagree.py YYYY-MM`: one month. Applies the run QC (Snow_Cover <= 100, 20 < Clear_Index <= 100,
+  Basic_QA 0 or 3; SCF capped at 1) to VJ110C1 and VJ210C1 and compares them cell by cell on the 0.05 deg grid.
+  - Writes `output/j1j2_disagree/acc_YYYYMM.npz`: 0.5 deg maps, rejection-reason counts, Clear_Index bins, and the
+    joint histogram of the Clear_Index and SCF differences.
+  - Also writes `daily_YYYYMM.csv`: one row per day and 10 deg latitude band.
+  - Days without both files are skipped and logged.
+- `j1j2_disagree.j`: SLURM array 0-35 = 2023-08 .. 2026-07. Each task takes about 3.1 min on compute nodes when 20
+  run at once (2 min on a login node), so the limit is 4 min; 3 min timed out on day 29-30 of 31.
+- `j1j2_disagree_report.py`: sums all months and writes `J1J2_summary.md` and `J1J2_1_maps.png`,
+  `J1J2_2_clear_index.png`, `J1J2_3_monthly.png` to `docs/viirs_transition_report_figures/`. Takes seconds; needs
+  cartopy (coastlines from the local cache). Sign convention is J1 - J2 throughout (red = J1 higher).
+

@@ -38,6 +38,11 @@ each for snow skill and for the water balance.
 - The J1 and Aqua water numbers are now measured from the model increments (runs repeated with increment output on, 2026-11-29);
   they match the earlier budget-based estimates to 0.01. J1 adds more than J2 mainly because it updates more often and its
   updates add snow more consistently, not because each update is larger. Details: `viirs_transition_report.md`.
+- **Why J1 sees more snow** (checked 2026-11-29 on the observations themselves): J1's snow cover reads slightly higher
+  than J2's almost everywhere, in every season, and even when both see the ground completely clear, so it is not a
+  cloud-mask effect. The gap is biggest in autumn and over the boreal forest, where snow is patchy or under trees, which
+  is when assimilation most often adds snow. Which of the two is closer to the truth is not known: both read lower than
+  MODIS Aqua, J2 more so. Details: `viirs_transition_report_figures/J1J2_findings.md`.
 
 ## Summary table
 

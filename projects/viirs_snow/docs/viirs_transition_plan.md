@@ -282,6 +282,10 @@ Still open:
 9. Reconcile the units of B and D increment totals (B: per tile over 52,732 tiles >= 30N; D: area-weighted over the
    46,602 seasonal-snow mask tiles): D's net `I_snow` (TA MODIS ~105-134) is larger than B's net per-tile mean (~79-82).
    Probably the different denominators, not verified.
+10. Which VIIRS satellite reads snow correctly, J1 or J2 (added 2026-11-29). J1's SCF is about +0.012 higher than J2's
+    (`J1J2_findings.md`), and this drives the +10 kg m-2 per snow year in C8. Both read lower than MODIS Aqua, J2 more
+    so, so J1 is the closer of the two to MODIS. A third VIIRS (S-NPP `VNP10C1`; only 33 days of 2025 on Discover)
+    would show which one is the outlier. Needs a download (amfox's go-ahead).
 
 ## Log
 
@@ -297,3 +301,4 @@ Still open:
 | 2026-11-21 | **Decision rule confirmed by amfox** (water-balance flux terms keep 10% + same sign; skill = same sign in every year + bootstrap CI excludes 0; residual/dStorage descriptive). Set after the results were seen; flags re-run with `rule2.py`. Changed calls: C2 SNOTEL depth (difference -> none), C4 post SNOTEL SWE (none -> difference); 14 water-balance terms now descriptive. |
 | 2026-11-22 | **IMS correction propagated.** 2024+ IMS N-S flip found and corrected in scoring; `rule2.py --imsfix` re-flags skill (C1, C2 IMS now resolvable, C4 DoD IMS no longer); `C_skill_results.md`, `figC_1`, report and plan updated; open item 6 closed; extra input gap days from E2 recorded; B/D reconciliation noted. M21C 2000-2024 IMS comparison (year 2024) uses the flipped files: not yet redone. |
 | 2026-11-29 | **Aqua-only / J1-only arms rerun with increments** (`viirs_A_control_incr`, `viirs_A_to_J1_incr`, both to 2026-08-01, no errors). Re-extracted D, D2 and B (arrays 59469104/59469475 `wb_extract`, 59469105 `wb2_extract`, 59469106/59469206 `incr_stats`; tasks 5-6); reran `wb_analyze`, `wb2_analyze`, `rule2.py`, `incr_summary.py` (7-arm colours and bar widths). Measured I_snow matches the earlier budget-based values to 0.01 kg m-2; residual <= 0.02; no rule2 call changed; "derived" wording removed from report and brief. B: J1 vs J2 = ~8% more increment tile-days and net/abs 71% vs 65%, mean increment ~4% larger. Analysis E not run for the Aqua-to-J1 pair. |
+| 2026-11-29 | **J1 vs J2 observation comparison** (`j1j2_disagree.py/.j/_report.py`; arrays 59471850 and 59471994, 2023-08..2026-07, cell level with the run QC). J1 SCF is +0.012 higher than J2 (J1-only snow calls outnumber J2-only 1.77 to 1), in every latitude band and all three years, and also in fully clear cells (2.0 to 1); the mean Clear_Index difference is about 0, so it is not the cloud mask. Largest in Sep-Dec and over the boreal forest (+0.02), small over deep late-winter snow and tundra. J1 keeps 10% more cells that J2 rejects as cloudy than the reverse. Results in `J1J2_findings.md`, report and brief updated, open item 10 added. |
