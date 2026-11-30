@@ -20,7 +20,7 @@ tile-coefficient operator*
 ## 1. Introduction
 
 - CYGNSS GNSS-R over land: frequent revisits and sensitivity to near-surface soil moisture through coherent reflection. Land DA with
-  CYGNSS has so far assimilated soil-moisture retrievals, including our CYGNSS L3 DA study (Fox, Reichle & Liu 2026, JHM, submitted).
+  CYGNSS has so far assimilated soil-moisture retrievals, including our CYGNSS L3 DA study (Fox, Reichle & Liu 2026, JHM, doi:10.1175/JHM-D-26-0035.1).
 - The case for L1:
   - it places the mapping from soil moisture to the measured signal inside DA, replacing retrieval assumptions with forward-model assumptions; it does not eliminate correlated errors;
   - terrain and vegetation are modelled explicitly;
