@@ -136,6 +136,17 @@ MODIS Terra 75, MODIS Aqua 74, VIIRS J2 74, VIIRS J1 84, VIIRS J1+J2 88, MODIS T
   (8,370 vs 7,760 per day), and its updates add snow more consistently (net / absolute increment 71% vs 65%). Each
   update is only about 4% larger, and cap hits are similar (2.2% vs 2.0%). So the extra water comes from more updates
   that more often add snow, not from bigger steps. This fits J1 seeing more snow than J2 in the open loop.
+- **Why J1 sees more snow** (observations only, 2026-11-29; `J1J2_findings.md`): cell by cell with the run QC,
+  2023-08 to 2026-07, J1's SCF is higher than J2's almost everywhere and all the time.
+  - The mean difference is +0.012, and J1-only snow calls outnumber J2-only calls 1.77 to 1 in every latitude band,
+    with no trend over the three years.
+  - It is not the cloud mask: the gap holds in fully clear cells (2.0 to 1), and the mean Clear_Index difference is
+    about zero.
+  - It is largest in autumn (+0.015-0.026, September to December) and over the boreal forest and 40-60N (about
+    +0.02), and small over deep late-winter snow and tundra (+0.005). That points to a small difference in how the
+    two satellites' snow retrievals handle pixels with a weak snow signal.
+  - J1 also keeps 10% more cells that J2 rejects as cloudy than the reverse.
+  - Which one is closer to the truth is open. Both read lower than MODIS Aqua, J2 more so; independent skill is mixed.
 - **So the cost of a second VIIRS satellite depends on which one you start from:** +14 over J2 alone, +4 over J1 alone
   (the latter not a clear difference).
 - The MODIS-to-VIIRS skill result is repeated, and is more consistent, with Aqua and J1. IMS is not independent.
@@ -180,4 +191,5 @@ MODIS Terra 75, MODIS Aqua 74, VIIRS J2 74, VIIRS J1 84, VIIRS J1+J2 88, MODIS T
 | C skill | [figC_1 IMS](viirs_transition_report_figures/figC_1_ims_contrasts.png), [figC_2 SNOTEL SWE](viirs_transition_report_figures/figC_2_snotel_swe_contrasts.png), [figC_3 SNOTEL depth](viirs_transition_report_figures/figC_3_snotel_depth_contrasts.png), [figC_4 GHCN depth](viirs_transition_report_figures/figC_4_ghcn_depth_contrasts.png), [figC_5 benefit of VIIRS and of a second satellite, all four stations/IMS columns](viirs_transition_report_figures/figC_5_benefit_switch_and_constellation.png) |
 | D water balance | [D_1 C0 MODIS](viirs_transition_report_figures/D_1_C0_budget_modis.png), [D_2 C0 VIIRS arms](viirs_transition_report_figures/D_2_C0_budget_viirs_arms.png), [D_3 contrasts by SY](viirs_transition_report_figures/D_3_contrasts_by_snow_year.png), [D_4 seasonal cycle](viirs_transition_report_figures/D_4_seasonal_cycle_SY4_6.png), [D_5 maps](viirs_transition_report_figures/D_5_maps_pooled.png) |
 | D2 additions | [D2_1 partition](viirs_transition_report_figures/D2_1_partition.png), [D2_2 soil moisture](viirs_transition_report_figures/D2_2_soil_moisture.png), [D2_3 significance maps](viirs_transition_report_figures/D2_3_significance_maps_C3_C2.png), [D2_4 SY1 storage](viirs_transition_report_figures/D2_4_SY1_storage_spinup.png) |
+| J1 vs J2 obs (why J1 adds more) | [J1J2_1 maps](viirs_transition_report_figures/J1J2_1_maps.png), [J1J2_2 by cloudiness](viirs_transition_report_figures/J1J2_2_clear_index.png), [J1J2_3 monthly](viirs_transition_report_figures/J1J2_3_monthly.png); text [J1J2_findings](viirs_transition_report_figures/J1J2_findings.md), tables [J1J2_summary](viirs_transition_report_figures/J1J2_summary.md) |
 | E transition | [E_1 snow state](viirs_transition_report_figures/E_1_snow_state_2023.png), [E_2 divergence](viirs_transition_report_figures/E_2_divergence_2023.png), [E_3 increments by week](viirs_transition_report_figures/E_3_increments_by_week.png), [E_4 new-sensor innovations](viirs_transition_report_figures/E_4_new_sensor_innov.png), [E_5 increment ratio](viirs_transition_report_figures/E_5_increment_ratio.png) |
