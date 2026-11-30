@@ -1,7 +1,7 @@
 """Figures and slide mockup for the AGU 2026 talk "Reflections versus Retrievals" (10 min including questions).
 
 Figures are made at their final size for a 13.33 x 7.5 in slide (insert at 100%), as PNG (300 dpi) and PDF, in
-output/agu2026_talk/v2/. mockup.pdf shows every slide with its figure at real size. Numbers are recomputed from local
+output/agu2026_talk/v3/. mockup.pdf shows every slide with its figure at real size. Numbers are recomputed from local
 products and checked against the project reports. operator_panels.npz comes from agu2026_talk_operator_data.py.
 Usage: /Users/amfox/mamba/envs/regrid/bin/python scripts/agu2026_talk_figures.py
 """
@@ -15,11 +15,12 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.collections import PolyCollection
 from matplotlib.patches import FancyBboxPatch, Rectangle
 import cartopy.crs as ccrs, cartopy.feature as cfeature
+from scipy.io import loadmat
 
 warnings.filterwarnings("ignore", message="Mean of empty slice")
 PROJ = Path(__file__).resolve().parents[1]
 DATA = PROJ / "output" / "agu2026_talk"
-OUT = DATA / "v2"; OUT.mkdir(parents=True, exist_ok=True)
+OUT = DATA / "v3"; OUT.mkdir(parents=True, exist_ok=True)
 STATS = PROJ / "output" / "cygl1_fixedop_2020_2022_stats"
 ISMN = PROJ / "output" / "ismn_fixedop_20200101_20221231"
 BD = PROJ / "output" / "benefit_drivers"
@@ -157,7 +158,50 @@ def fill(ax, lon, lat, val, **kw):
         pc.set_array(np.ma.masked_invalid(np.asarray(val, float)))
     ax.add_collection(pc); return pc
 
-# ---------------------------------------------------------------- slide 2: L1 and L3 pathways
+# ---------------------------------------------------------------- slide 2: published Level-3 result
+# Fox, Reichle and Liu (2026, JHM, doi:10.1175/JHM-D-26-0035.1), Fig. 6; same files, masks and averaging as
+# cygnss_da_combined_revised_paper_figures.ipynb (cells 35-43). Blue = better here, as elsewhere in this talk (red in the paper).
+def published_l3():
+    src = PROJ.parent / "cygnss_da" / "notebooks" / "cygnss_da_combined_inputs"
+    a, b = (loadmat(src / f"ASCL4_SMOSIC_{r}_M36_cd_TC_stats_201808_202405.mat", squeeze_me=True) for r in ("OLv8", "DAv8"))
+    def clamp(x):
+        x = x.astype(float).copy(); x[(x <= 0) | ~np.isfinite(x)] = np.nan; x[x > 1] = 1.0; return x
+    ok = (a["N_sm"] >= 50) & (b["N_sm"] >= 50)
+    for k in ("R2_TC_mod", "sigma2_mod"):
+        ok &= np.isfinite(a[k]) & np.isfinite(b[k])
+    dr2 = np.where(ok, clamp(b["R2_TC_mod"]) - clamp(a["R2_TC_mod"]), np.nan)
+    s0, s1 = a["sigma2_mod"], b["sigma2_mod"]
+    good = ok & (s0 > max(1e-8, np.nanpercentile(s0, 10)))
+    red = np.full(s0.shape, np.nan); red[good] = 100 * (1 - s1[good] / s0[good])
+    close(np.nanmean(dr2), 0.036, 0.0005, "published dR2"); close(np.nanmean(red), 21.9, 0.05, "published error variance")
+    improved = 100 * np.mean(dr2[np.isfinite(dr2)] > 0); assert 73 < improved < 79
+    from scipy.spatial import cKDTree
+    dist, idx = cKDTree(np.c_[a["lons"], a["lats"]]).query(np.c_[area.com_lon, area.com_lat])
+    assert dist.max() < 0.25 and len(set(idx)) == len(idx)
+    print(f"published L3 run on our L1 area ({len(idx)} tiles): dR2 {np.nanmean(dr2[idx]):+.3f} (n={np.isfinite(dr2[idx]).sum()}), "
+          f"error variance {-np.nanmean(red[idx]):.1f}% (n={np.isfinite(red[idx]).sum()}); globally {improved:.1f}% of cells improve in R2")
+    return a["lons"], a["lats"], red
+
+def fig_published():
+    lon, lat, red = published_l3()
+    xs, ys = np.unique(np.round(lon, 4)), np.unique(np.round(lat, 4))
+    assert xs.size == 964 and ys.size == 406
+    grid = np.full((ys.size, xs.size), np.nan)
+    grid[np.searchsorted(ys, np.round(lat, 4)), np.searchsorted(xs, np.round(lon, 4))] = red
+    W, H = 12.4, 4.55
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0.005, 0.185, 0.99, 0.80], projection=ccrs.PlateCarree()); ax.set_extent([-125, 165, -40, 40], crs=ccrs.PlateCarree())
+    ax.add_feature(cfeature.LAND.with_scale("110m"), facecolor="0.87", zorder=0); ax.add_feature(cfeature.COASTLINE.with_scale("110m"), linewidth=0.8, zorder=3)
+    pc = ax.pcolormesh(xs, ys, np.ma.masked_invalid(grid), cmap="RdBu", vmin=-75, vmax=75, shading="nearest", transform=ccrs.PlateCarree(), rasterized=True, zorder=1)
+    ax.add_patch(Rectangle((-118, 29), 12, 11, fill=False, ec=C["L1"], lw=4, transform=ccrs.PlateCarree(), zorder=6))
+    ax.annotate("Our Level-1\nstudy area", xy=(-112, 29), xytext=(-105, 3), ha="center", va="center", fontsize=17, fontweight="bold",
+                color=C["L1"], arrowprops=dict(arrowstyle="-", lw=2.5, color=C["L1"]), zorder=7)
+    cb = fig.colorbar(pc, cax=fig.add_axes([0.28, 0.145, 0.44, 0.035]), orientation="horizontal", extend="both", ticks=[-50, 0, 50])
+    cb.ax.tick_params(labelsize=14, pad=2)
+    cb.set_label("Reduction in soil moisture error variance (%; blue: better)", fontsize=16, labelpad=1)
+    save(fig, "slide02_published_l3")
+
+# ---------------------------------------------------------------- slide 3: L1 and L3 pathways
 def fig_paths():
     W, H = 12.3, 4.4
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
@@ -177,9 +221,9 @@ def fig_paths():
     arrow((9.2, y3), (10.0, 2.5), C["L3"]); arrow((9.2, y1), (10.0, 1.8), C["L1"])
     ax.text(3.2, 4.08, "Retrievals: the physics is in the retrieval", color=C["L3"], fontsize=18, fontweight="bold", va="center")
     ax.text(3.2, 0.22, "Reflections: the physics is in the observation operator", color=C["L1"], fontsize=18, fontweight="bold", va="center")
-    save(fig, "slide02_l1_vs_l3_paths")
+    save(fig, "slide03_l1_vs_l3_paths")
 
-# ---------------------------------------------------------------- slide 3: IGOT physics
+# ---------------------------------------------------------------- slide 4: IGOT physics
 # As coded in IGOT comp_sigma0 (Melebari et al. 2023, eqs. 46-47) with vegetation applied per tile in production.
 # Roughness values: run_config.ini of the bundled production group (sig_slope_deg = 0.4, sig_short = 0.01 m).
 def fig_igot():
@@ -217,9 +261,9 @@ def fig_igot():
         ax.text(x0 + 1.65, 0.16, c, ha="center", va="center", fontsize=15, color=GREY)
         if k:
             ax.text(x0 - 0.4, 1.45, "›", fontsize=34, ha="center", va="center", color=GREY)
-    save(fig, "slide03_igot")
+    save(fig, "slide04_igot")
 
-# ---------------------------------------------------------------- slide 4: operator
+# ---------------------------------------------------------------- slide 5: operator
 def fig_operator():
     z = np.load(DATA / "operator_panels.npz"); ext = z["extent"]
     W, H = 12.6, 4.15; s, y0 = 2.5, 0.75
@@ -272,9 +316,9 @@ def fig_operator():
         sp.set_visible(True); sp.set_linewidth(1.0)
     for x0, x1 in zip(left[:-1], left[1:]):
         fig.text(((x0 + s) + x1) / 2 / W, (y0 + s / 2) / H, "›", fontsize=34, ha="center", va="center", color=GREY)
-    save(fig, "slide04_operator")
+    save(fig, "slide05_operator")
 
-# ---------------------------------------------------------------- slide 5: domain
+# ---------------------------------------------------------------- slide 6: domain
 def fig_domain():
     W, H = 6.4, 5.5
     fig = plt.figure(figsize=(W, H))
@@ -288,10 +332,33 @@ def fig_domain():
     ax.plot(r[lon], r[lat], "o", ms=5, mfc=INK, mec=INK, transform=ccrs.PlateCarree(), zorder=6, label="Root-zone site")
     ax.legend(loc="upper left", fontsize=14, framealpha=0.95, handletextpad=0.2)
     cb = fig.colorbar(pc, cax=fig.add_axes([0.14, 0.125, 0.72, 0.028]), orientation="horizontal", extend="max")
-    cb.ax.tick_params(labelsize=14); cb.set_label("CYGNSS Level-1 observations per tile, 2020–2022", fontsize=15)
-    save(fig, "slide05_domain")
+    cb.ax.tick_params(labelsize=14); cb.set_label("L1 observations per tile, before coherency screen", fontsize=15)
+    save(fig, "slide06_domain")
 
-# ---------------------------------------------------------------- slide 6: O-F
+# ---------------------------------------------------------------- slide 6: L1 quality checks and selection
+# Rules: CYGNSS_operator observation_qc.py and quality_rank(); then cygl1_coherency_filter.py. Counts: L1 N_data, 2020-2022,
+# unscreened (monitored in the L3 run) and screened (assimilated in the L1 run).
+def fig_selection():
+    n = {arm: float(np.nansum(stats("DA", arm).N_data.values[:, 12])) / 1096 for arm in ("L3", "L1")}
+    close(n["L1"] * 1096, 370533, 1, "assimilated L1 obs"); close(n["L3"] * 1096, 469355, 1, "unscreened L1 obs")
+    W, H = 6.2, 3.65
+    fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+    ax.text(0.05, 3.45, "Choosing the Level-1 observations", fontsize=18, fontweight="bold", color=C["L1"], va="center")
+    steps = [("1. Quality checks", "Valid land, <1% water within 5 km,\nSNR > 2 dB, incidence < 65°, ...", None),
+             ("2. Best one per tile, every 3 h", "Fewest quality flags, then a score\n(SNR, gain, incidence angle, ...)", n["L3"]),
+             ("3. Coherency ratio 0.40–2.16", "Both tails have larger errors;\n79% of observations kept", n["L1"])]
+    assert round(100 * n["L1"] / n["L3"]) == 79
+    for k, (head, body, count) in enumerate(steps):
+        y = 2.22 - 1.09 * k
+        ax.add_patch(FancyBboxPatch((0.07, y), 4.55, 0.97, boxstyle="round,pad=0,rounding_size=0.1", fc="white", ec=C["L1"], lw=2))
+        ax.text(0.2, y + 0.80, head, fontsize=16, fontweight="bold", va="center")
+        ax.text(0.2, y + 0.33, body, fontsize=14, va="center", linespacing=1.15, color="#444444")
+        if count is not None:
+            ax.text(5.4, y + 0.60, f"~{round(count, -1):.0f}", fontsize=24, fontweight="bold", ha="center", va="center", color=C["L1"])
+            ax.text(5.4, y + 0.24, "per day", fontsize=14, ha="center", va="center", color=GREY)
+    save(fig, "slide06_l1_selection")
+
+# ---------------------------------------------------------------- slide 7: O-F
 def fig_omf():
     W, H = 12.0, 4.6
     fig = plt.figure(figsize=(W, H))
@@ -313,9 +380,9 @@ def fig_omf():
     axL.set_title("L1 and L3 assimilation", loc="left", fontweight="bold")
     axR.set_title("SMAP assimilation", loc="left", fontweight="bold", color=C["SMAP"])
     axR.text(-0.55, 18.8, "Note the larger scale\nHatched: assimilated data", fontsize=14, color=GREY, va="top")
-    save(fig, "slide06_omf")
+    save(fig, "slide07_omf")
 
-# ---------------------------------------------------------------- slide 7: in situ
+# ---------------------------------------------------------------- slide 8: in situ
 def fig_insitu():
     W, H = 12.0, 4.7
     fig, axes = plt.subplots(1, 2, figsize=(W, H), sharey=True)
@@ -336,9 +403,9 @@ def fig_insitu():
     lo_y, hi_y = allv.min() - pad, allv.max() + pad
     axes[0].set_yticks([v for v in np.arange(-0.4, 0.61, 0.1).round(1) if lo_y < v < hi_y]); axes[0].set_ylim(lo_y, hi_y)
     axes[0].set_ylabel("Change in correlation (R)\nvs open loop")
-    save(fig, "slide07_insitu")
+    save(fig, "slide08_insitu")
 
-# ---------------------------------------------------------------- slide 8: satellite references
+# ---------------------------------------------------------------- slide 9: satellite references
 def fig_sat():
     W, H = 12.0, 4.1
     fig = plt.figure(figsize=(W, H))
@@ -369,9 +436,9 @@ def fig_sat():
     axA.set_title("Anomaly correlation", loc="left", fontweight="bold"); axB.set_title("Triple collocation R²", loc="left", fontweight="bold")
     h = [plt.Line2D([], [], marker="o", ls="", ms=12, color=C[a], label=f"{a} DA") for a in ("L1", "L3")]
     axA.legend(handles=h, loc="upper left", frameon=False, handletextpad=0.1)
-    save(fig, "slide08_satellite_references")
+    save(fig, "slide09_satellite_references")
 
-# ---------------------------------------------------------------- slide 9: where L1 helps
+# ---------------------------------------------------------------- slide 10: where L1 helps
 def fig_where():
     W, H = 12.7, 4.6
     fig = plt.figure(figsize=(W, H))
@@ -393,9 +460,9 @@ def fig_where():
     ax.set_xticks(range(3), ["Low", "Middle", "High"]); ax.set_yticks([-3, -2, -1, 0, 1])
     ax.set_xlabel("Operator soil-moisture skill"); ax.set_ylabel("SMAP Tb O−F change (%)", fontsize=16, labelpad=2)
     ax.yaxis.grid(True, color="0.9"); ax.set_axisbelow(True); ax.legend(loc="upper right", frameon=False, ncols=2, columnspacing=1, handletextpad=0.4)
-    save(fig, "slide09_where_l1_helps")
+    save(fig, "slide10_where_l1_helps")
 
-# ---------------------------------------------------------------- slide 10: room to improve
+# ---------------------------------------------------------------- slide 11: room to improve
 def fig_improve():
     W, H = 12.0, 3.5
     sm, geom = area.op_sd_smterm.median(), area.op_sd_geom.median()
@@ -414,36 +481,40 @@ def fig_improve():
     a.set_xticks([0, 1, 2, 3]); b.set_xticks([-1, -0.5, 0, 0.5, 1], ["−1", "−0.5", "0", "0.5", "1"])
     for ax in (a, b):
         ax.xaxis.grid(True, color="0.9"); ax.set_axisbelow(True); ax.tick_params(axis="y", length=0)
-    save(fig, "slide10_room_to_improve")
+    save(fig, "slide11_room_to_improve")
 
-for f in (fig_paths, fig_igot, fig_operator, fig_domain, fig_omf, fig_insitu, fig_sat, fig_where, fig_improve):
+for f in (fig_published, fig_paths, fig_igot, fig_operator, fig_domain, fig_selection, fig_omf, fig_insitu, fig_sat, fig_where, fig_improve):
     f()
 
 # ---------------------------------------------------------------- mockup
 SLIDES = [
     ("Reflections versus Retrievals:\nComparing CYGNSS Level-1 and Level-3\nSoil Moisture Assimilation", "0:10", None,
      ["Andrew M. Fox, Rolf H. Reichle, James D. Campbell, Archana Kannan, Qing Liu, Mahta Moghaddam", "Affiliations, logos, session number"]),
-    ("Can we assimilate reflections instead of retrievals?", "0:40", "slide02_l1_vs_l3_paths",
+    ("CYGNSS soil moisture retrievals already improve GEOS", "0:30", "slide02_published_l3",
+     ["Level-3 assimilation, 2018–2024: 22% lower error variance and R² up 0.036, on average",
+      "R² improves over about three-quarters of the area (tested with SMOS and ASCAT, not assimilated)",
+      "Fox, Reichle and Liu (2026), J. Hydrometeorology, in press"]),
+    ("Can we go further and assimilate the reflections?", "0:30", "slide03_l1_vs_l3_paths",
      ["Hypothesis: Level-1 keeps information that the retrieval loses", "An operator could also carry over to other GNSS-R missions"]),
-    ("IGOT predicts the reflection from terrain, roughness and soil", "0:50", "slide03_igot",
+    ("IGOT predicts the reflection from terrain, roughness and soil", "0:45", "slide04_igot",
      ["IGOT adds up scattered power from each ~30 m pixel (geometric optics)", "Only soil reflectivity depends on the model's soil moisture"]),
-    ("Grouping pixels into tiles makes it fast enough for an ensemble", "0:50", "slide04_operator",
+    ("Grouping pixels into tiles makes it fast enough for an ensemble", "0:40", "slide05_operator",
      ["H(x) = 10 log$_{10}$ Σ C$_t$ R$_t$(x).  C$_t$: terrain, geometry, roughness, vegetation",
       "C$_t$: once per observation (12.4 s).  H(x): 0.035 ms per ensemble member"]),
-    ("One open loop, three assimilation experiments", "0:35", "slide05_domain",
-     ["36 km, 24 members, 2020–2022", "Open loop: no assimilation, sets scaling", "Assimilate one at a time:", "   •  CYGNSS Level-1 reflectivity (L1)",
-      "   •  CYGNSS Level-3 soil moisture (L3)", "   •  SMAP brightness temperature (Tb)", "Same model and forcing", "Sampling, screening and errors differ"]),
-    ("Satellite O−F: L1 and L3 tie on Tb, but split on ASCAT", "0:45", "slide06_omf",
+    ("One open loop, three assimilation experiments", "0:50", "slide06_domain",
+     ["36 km, 24 members, 2020–2022", "Open loop, then assimilate one at a time:", "L1 reflectivity, L3 soil moisture or SMAP Tb",
+      "Same model; different sampling and errors"]),
+    ("Satellite O−F: L1 and L3 tie on Tb, but split on ASCAT", "0:40", "slide07_omf",
      ["Negative: closer to the observations (tiles with L1 data; no intervals yet)", "SMAP DA improves Tb far more, but also moves away from ASCAT"]),
-    ("In situ: L1 improves the root zone; SMAP is strongest overall", "0:55", "slide07_insitu",
+    ("In situ: L1 improves the root zone; SMAP is strongest overall", "0:50", "slide08_insitu",
      ["L1 root zone: 17 of 19 tiles improve; a few tiles supply much of the gain. Cause not yet known",
       "Small dots: tiles. Large: station mean, 95% interval (filled: excludes zero)"]),
-    ("Against satellite soil moisture, L3 comes out ahead", "0:40", "slide08_satellite_references",
+    ("Against satellite soil moisture, L3 comes out ahead", "0:35", "slide09_satellite_references",
      ["Grey: uses SMAP, which is not fully independent of L3 (UCAR/CU is calibrated to SMAP)",
       "But L3 also wins against ASCAT alone. Filled: 95% interval excludes zero"]),
-    ("L1 adds value where the operator has soil-moisture skill", "1:05", "slide09_where_l1_helps",
+    ("L1 adds value where the operator has soil-moisture skill", "1:00", "slide10_where_l1_helps",
      ["On SMAP Tb, L1 beats L3 in high-skill tiles; in low-skill tiles L1 has no benefit", "This is an association: operator skill also varies with elevation"]),
-    ("This is a first version, with clear room to improve", "0:55", "slide10_room_to_improve",
+    ("This is a first version, with clear room to improve", "0:55", "slide11_room_to_improve",
      ["IGOT uses one roughness everywhere (0.4° slope spread, 1 cm height)",
       "Assimilation: raise the error where the signal is weak; allow for along-track correlation",
       "Next: vary both roughness values and see whether operator skill improves"]),
@@ -474,13 +545,16 @@ with PdfPages(OUT / "mockup.pdf") as pdf:
                     bg.text(0.7, y, "•  " + b.replace("\n", "\n    "), fontsize=23, va="top", linespacing=1.3); y -= 1.2
             else:
                 w, h = SIZES[name]
-                side = name == "slide05_domain"
-                x0 = 13.33 - 0.45 - w if side else (13.33 - w) / 2
+                side = name == "slide06_domain"
+                x0 = 13.33 - 0.3 - w if side else (13.33 - w) / 2
                 y0 = 0.65 if side else 6.35 - h
                 ax = fig.add_axes([x0 / 13.33, y0 / 7.5, w / 13.33, h / 7.5]); ax.imshow(plt.imread(OUT / f"{name}.png")); ax.axis("off")
                 if side:
                     for k, b in enumerate(bullets):
-                        bg.text(0.5, 5.85 - 0.62 * k, b, fontsize=22, va="center")
+                        bg.text(0.5, 6.13 - 0.44 * k, b, fontsize=19, va="center")
+                    w2, h2 = SIZES["slide06_l1_selection"]
+                    ax2 = fig.add_axes([0.35 / 13.33, 0.68 / 7.5, w2 / 13.33, h2 / 7.5])
+                    ax2.imshow(plt.imread(OUT / "slide06_l1_selection.png")); ax2.axis("off")
                 else:
                     gap = min(0.55, (y0 - 0.55) / len(bullets)); fs = 21 if len(bullets) < 3 else 19
                     for k, b in enumerate(bullets):
@@ -488,7 +562,7 @@ with PdfPages(OUT / "mockup.pdf") as pdf:
         fig.canvas.draw()
         for txt in bg.texts:
             e = txt.get_window_extent()
-            limit = 13.33 - 0.45 - SIZES["slide05_domain"][0] - 0.1 if name == "slide05_domain" and txt.get_position()[0] < 1 and txt.get_position()[1] < 6.2 else 13.2
+            limit = 13.33 - 0.3 - SIZES["slide06_domain"][0] - 0.1 if name == "slide06_domain" and txt.get_position()[0] < 1 and txt.get_position()[1] < 6.2 else 13.2
             if e.x1 > limit * fig.dpi or e.x0 < 0 or e.y0 < 0:
                 too_wide.append((n, round(e.x1 / fig.dpi, 1), round(e.y0 / fig.dpi, 2), txt.get_text()))
         pdf.savefig(fig, dpi=150); fig.savefig(OUT / f"mockup_{n:02d}.png", dpi=75); plt.close(fig)

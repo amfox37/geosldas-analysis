@@ -121,9 +121,12 @@ H(x)         = 10 * log10( sum_t C_t * R_t )
 Two properties matter downstream:
 
 - `R_t` applies **no roughness and no vegetation correction** - deliberate, per
-  the code's own comment in `mwRTM_get_lr_reflectivity`. It is a
-  coherent-scattering formulation, which is what motivated the coherency
-  hypothesis in Section 2.
+  the code's own comment in `mwRTM_get_lr_reflectivity`. This was
+  described as a coherent-scattering formulation, which is what motivated the
+  coherency hypothesis in Section 2. *Correction (2026-11-30): that description
+  was wrong. Roughness and vegetation are in `C_t`; IGOT sums scattered power
+  and has no separate coherent term. The results here are pre-fix and invalid
+  for a separate reason (the operator bug fixed on 2026-09-25).*
 - The tile contract is **global EASE `ig`/`jg`**, never positional tile
   numbers. `sp_nearest_tile_index0`, `tile_index0`, `owner_tilenum` and friends
   are only valid for the exact domain and tile ordering used when the
