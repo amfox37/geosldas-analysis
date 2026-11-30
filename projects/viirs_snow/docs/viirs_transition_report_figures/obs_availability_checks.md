@@ -5,6 +5,8 @@
 - TA_to_J1J2: n_obs == n_tiles on all days: True; days x species where an assimilated species has unassimilated obs: 0; where a monitor-only species has assimilated obs: 0
 - T_control: n_obs == n_tiles on all days: True; days x species where an assimilated species has unassimilated obs: 0; where a monitor-only species has assimilated obs: 0
 - TA_control: n_obs == n_tiles on all days: True; days x species where an assimilated species has unassimilated obs: 0; where a monitor-only species has assimilated obs: 0
+- A_control: n_obs == n_tiles on all days: True; days x species where an assimilated species has unassimilated obs: 0; where a monitor-only species has assimilated obs: 0
+- A_to_J1: n_obs == n_tiles on all days: True; days x species where an assimilated species has unassimilated obs: 0; where a monitor-only species has assimilated obs: 0
 
 ## Zero-obs periods (full days with no obs of the species)
 
@@ -35,3 +37,10 @@
 | T_control | J2 | 20240228 | 20240228 | 1 | no |
 | TA_control | Terra | 20250511 | 20250514 | 4 | yes |
 | TA_control | J2 | 20240228 | 20240228 | 1 | no |
+| A_control | Aqua | 20220402 | 20220416 | 15 | yes |
+| A_control | Terra | 20221011 | 20221022 | 12 | no |
+| A_control | Terra | 20250511 | 20250514 | 4 | no |
+| A_control | J2 | 20200802 | 20230209 | 922 | no |
+| A_control | J2 | 20240228 | 20240228 | 1 | no |
+| A_to_J1 | Terra | 20250511 | 20250514 | 4 | no |
+| A_to_J1 | J2 | 20240228 | 20240228 | 1 | no |

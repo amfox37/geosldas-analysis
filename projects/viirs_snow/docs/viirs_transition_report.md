@@ -101,6 +101,45 @@ m3 m-3 as a year mean.
 - **Partition:** the missing second-sensor water is mostly runoff (in MODIS Terra only vs Terra+Aqua and in MODIS vs VIIRS with Terra+Aqua) and for J1+J2 vs J2 only the storage share is -0.14 of the
   `I_snow` difference (i.e. -14%), so interpret that partition with care.
 
+## Aqua-only and VIIRS J1-only runs (added 2026-11-27)
+
+Two more runs with the same build, forcing and start state: **MODIS Aqua only** (`A_control`, 2020-21 to 2025-26) and
+**Aqua then VIIRS J1 only** (`A_to_J1`, J1 from 2023-08-01, from the Aqua run's own state). Aqua and J1 are both 13:30
+overpasses, so MODIS Aqua vs J1 changes the sensor without changing the time of day. The comparisons and the use of the
+confirmed decision rule were written into the plan before any of their results were read.
+
+The first versions of these two runs saved no analysis-increment files, so the numbers first reported here (2026-11-27)
+were worked out from the water budget. Both were rerun with increment output on (`viirs_A_control_incr`,
+`viirs_A_to_J1_incr`; same configuration, and the first month matched the earlier runs). All numbers below now use the
+**measured** increments. They agree with the budget-based values to 0.01 kg m-2 per snow year (2023-24 to 2025-26 mean:
+Aqua 74.14, J1 83.89), the budget residual is at most 0.02 kg m-2, and no decision-rule call changed. Analysis B now
+includes both runs. Analysis E (spin-up after the switch) was not run for the Aqua-to-J1 pair.
+
+**Net snow water added** (kg m-2 per snow year, mean 2023-24 to 2025-26, difference from the open loop):
+MODIS Terra 75, MODIS Aqua 74, VIIRS J2 74, VIIRS J1 84, VIIRS J1+J2 88, MODIS Terra+Aqua 124.
+
+| Comparison (first - second) | Water added | Skill (clear differences only) |
+|---|---|---|
+| MODIS Aqua - VIIRS J1 (same start, 3 years) | -9.8 (-15, -12, -3); not clear, because 2025-26 is small. Peak SWE clearly higher with J1 (+0.9) | J1 better on all four: IMS +0.43 pp, SNOTEL SWE 0.39 mm, SNOTEL depth 0.49 mm, GHCN depth 0.26 mm |
+| MODIS Terra only - Aqua only (6 years) | +1.0; not clear. No flagged water term differs | Terra better: IMS +0.11 pp, SNOTEL depth 0.53 mm. Aqua better: GHCN depth 0.24 mm |
+| MODIS Aqua only - Terra+Aqua (6 years) | -47; clear (also ET -17, runoff -28, RZMC -0.0065) | Terra+Aqua better: IMS +0.16 pp, SNOTEL SWE 0.19 mm, GHCN depth 0.37 mm |
+| VIIRS J1 - J2 (3 years, different histories) | +10 (+10.5, +9.8, +9.9); clear (also runoff, peak SWE) | J1 better: IMS +0.04 pp. J2 better: GHCN depth 0.39 mm |
+| VIIRS J1 only - J1+J2 (3 years, different histories) | -3.9; not clear | J1+J2 better: IMS +0.02 pp, GHCN depth 0.23 mm. J1 better: SNOTEL depth 0.12 mm |
+
+- **Terra and Aqua are interchangeable as a single MODIS satellite for the water balance**, and a second one adds about
+  the same amount whichever is first.
+- **J1 and J2 are not quite interchangeable.** J1 adds about 10 kg m-2 per year (14%) more than J2. Independently of the
+  model increments, in the open loop on tile-days with both sensors, J1 reports more snow than J2 (SCF 0.629 vs 0.613;
+  observation minus forecast +0.111 vs +0.096; 2023-08 to 2025-12). The two runs have different histories before 2023,
+  but the Terra-only and Aqua-only runs differ by only about 1 kg m-2 per year.
+- **How J1 adds more** (analysis B, tiles north of 30N, 2023-24 to 2025-26): J1 updates about 8% more tile-days than J2
+  (8,370 vs 7,760 per day), and its updates add snow more consistently (net / absolute increment 71% vs 65%). Each
+  update is only about 4% larger, and cap hits are similar (2.2% vs 2.0%). So the extra water comes from more updates
+  that more often add snow, not from bigger steps. This fits J1 seeing more snow than J2 in the open loop.
+- **So the cost of a second VIIRS satellite depends on which one you start from:** +14 over J2 alone, +4 over J1 alone
+  (the latter not a clear difference).
+- The MODIS-to-VIIRS skill result is repeated, and is more consistent, with Aqua and J1. IMS is not independent.
+
 ## Transition behaviour (analysis E) and sensitivities
 
 - **No spin-up at the 2023-08-01 switch.** The VIIRS-arm / MODIS-control ratio of weekly NH absolute increments is the same

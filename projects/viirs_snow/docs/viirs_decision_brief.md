@@ -26,6 +26,19 @@ each for snow skill and for the water balance.
 - **Limits:** one model member, one transition, three snow years for the VIIRS comparisons, and the model is low-biased
   against SNOTEL snow water (about -134 mm), so more added water is not automatically worse. See Caveats.
 
+## Update 2026-11-27: Aqua-only and J1-only runs
+
+- **J1 alone is not the same as J2 alone.** J1 adds about 84 kg m-2 of snow water per year against 74 for J2, because J1
+  reports somewhat more snow than J2 over the same places and days. So a second VIIRS satellite adds +14 (+19%) if you
+  start from J2, but only about +4 (+5%, no clear difference) if you start from J1. The table and figures below use J2 as
+  the single VIIRS satellite.
+- **MODIS Aqua alone behaves like MODIS Terra alone** (74 vs 75), and adding Terra to Aqua again adds about 47.
+- **Aqua to J1** (same overpass time): water added +10 (+13%, not a clear difference), and skill slightly better with J1
+  on all four measures.
+- The J1 and Aqua water numbers are now measured from the model increments (runs repeated with increment output on, 2026-11-29);
+  they match the earlier budget-based estimates to 0.01. J1 adds more than J2 mainly because it updates more often and its
+  updates add snow more consistently, not because each update is larger. Details: `viirs_transition_report.md`.
+
 ## Summary table
 
 Differences are the first configuration minus the second, as a mean over the snow years shown. "Clear" = same direction in
