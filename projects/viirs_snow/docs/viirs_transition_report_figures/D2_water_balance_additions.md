@@ -6,15 +6,15 @@ Mask tiles: 46602. Fractions are domain-mean term difference / domain-mean I_sno
 
 | contrast | dET | dRunoff | dStorage | dFSW | residual |
 |---|---|---|---|---|---|
-| C0:A_to_J1-OL | 0.52 [0.48, 0.57] | 0.46 [0.42, 0.52] | 0.01 [0.01, 0.02] | 0.00 [-0.00, 0.00] | nan [nan, nan] |
-| C0:MODIS_A-OL | 0.50 [0.45, 0.53] | 0.47 [0.43, 0.52] | 0.03 [0.03, 0.04] | 0.00 [0.00, 0.00] | nan [nan, nan] |
+| C0:A_to_J1-OL | 0.52 [0.48, 0.57] | 0.46 [0.42, 0.52] | 0.01 [0.01, 0.02] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
+| C0:MODIS_A-OL | 0.50 [0.45, 0.53] | 0.47 [0.43, 0.52] | 0.03 [0.03, 0.04] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C0:MODIS_T-OL | 0.51 [0.47, 0.55] | 0.46 [0.42, 0.50] | 0.04 [0.03, 0.04] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C0:MODIS_TA-OL | 0.44 [0.40, 0.48] | 0.52 [0.48, 0.56] | 0.03 [0.03, 0.04] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C0:TA_control-OL | 0.47 [0.43, 0.51] | 0.53 [0.49, 0.57] | 0.00 [-0.00, 0.01] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C0:TA_to_J1J2-OL | 0.47 [0.43, 0.50] | 0.50 [0.46, 0.55] | 0.03 [0.03, 0.03] | -0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C0:T_control-OL | 0.53 [0.49, 0.57] | 0.46 [0.42, 0.51] | 0.00 [0.00, 0.01] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C0:T_to_J2-OL | 0.51 [0.46, 0.55] | 0.46 [0.41, 0.50] | 0.03 [0.03, 0.04] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
-| C0:VIIRS_J1-OL | 0.50 [0.45, 0.54] | 0.46 [0.42, 0.51] | 0.04 [0.03, 0.04] | 0.00 [-0.00, 0.00] | nan [nan, nan] |
+| C0:VIIRS_J1-OL | 0.50 [0.45, 0.54] | 0.46 [0.42, 0.51] | 0.04 [0.03, 0.04] | 0.00 [-0.00, 0.00] | 0.00 [0.00, 0.00] |
 
 ## Partition for contrasts C1-C9 (pooled; 'unstable' where the I_snow difference CI includes 0)
 
@@ -24,11 +24,11 @@ Mask tiles: 46602. Fractions are domain-mean term difference / domain-mean I_sno
 | C2:TA_control-TA_to_J1J2 | 0.31 [0.28, 0.34] | 0.63 [0.59, 0.66] | 0.06 [0.05, 0.07] | 0.00 [0.00, 0.00] | -0.00 [-0.00, -0.00] |
 | C3:MODIS_T-MODIS_TA | 0.35 [0.31, 0.39] | 0.62 [0.58, 0.66] | 0.03 [0.03, 0.04] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
 | C4:T_to_J2-TA_to_J1J2 | 0.54 [0.49, 0.60] | 0.59 [0.55, 0.64] | -0.14 [-0.16, -0.11] | -0.00 [-0.00, -0.00] | 0.00 [0.00, 0.00] |
-| C5:A_control-A_to_J1 | 0.53 [0.45, 0.59] | 0.40 [0.34, 0.50] | 0.07 [0.05, 0.08] | -0.00 [-0.00, -0.00] | nan [nan, nan] |
-| C6:MODIS_T-MODIS_A | 1.25 [-1.92, 5.20] unstable | -0.41 [-4.31, 4.77] unstable | 0.16 [-0.46, 0.74] unstable | -0.00 [-0.01, 0.01] unstable | nan [nan, nan] |
-| C7:MODIS_A-MODIS_TA | 0.37 [0.32, 0.41] | 0.60 [0.56, 0.64] | 0.03 [0.03, 0.04] | 0.00 [-0.00, 0.00] | nan [nan, nan] |
-| C8:A_to_J1-T_to_J2 | 0.47 [0.41, 0.51] | 0.44 [0.40, 0.50] | 0.09 [0.04, 0.15] | -0.00 [-0.00, 0.00] | nan [nan, nan] |
-| C9:A_to_J1-TA_to_J1J2 | 0.75 [0.56, 0.95] | 0.97 [0.89, 1.07] | -0.72 [-0.97, -0.51] | -0.00 [-0.00, -0.00] | nan [nan, nan] |
+| C5:A_control-A_to_J1 | 0.52 [0.45, 0.59] | 0.40 [0.34, 0.50] | 0.07 [0.05, 0.08] | -0.00 [-0.00, -0.00] | 0.00 [0.00, 0.00] |
+| C6:MODIS_T-MODIS_A | 1.25 [-2.02, 5.24] unstable | -0.41 [-4.34, 4.74] unstable | 0.16 [-0.46, 0.74] unstable | -0.00 [-0.01, 0.01] unstable | -0.00 [-0.01, 0.01] unstable |
+| C7:MODIS_A-MODIS_TA | 0.37 [0.32, 0.41] | 0.60 [0.56, 0.64] | 0.03 [0.03, 0.04] | 0.00 [-0.00, 0.00] | 0.00 [-0.00, 0.00] |
+| C8:A_to_J1-T_to_J2 | 0.47 [0.41, 0.51] | 0.44 [0.40, 0.50] | 0.09 [0.04, 0.15] | -0.00 [-0.00, 0.00] | -0.00 [-0.00, 0.00] |
+| C9:A_to_J1-TA_to_J1J2 | 0.75 [0.56, 0.95] | 0.97 [0.89, 1.07] | -0.72 [-0.97, -0.51] | -0.00 [-0.00, -0.00] | 0.00 [0.00, 0.00] |
 
 ## Root-zone soil moisture difference (m3 m-3), pooled, by season
 
@@ -68,12 +68,13 @@ Mask tiles: 46602. Fractions are domain-mean term difference / domain-mean I_sno
 
 | contrast | var | all | excl_SY1 |
 |---|---|---|---|
-| C0:MODIS_A-OL | I_snow | 70.08 | 70.841 |
+| C0:MODIS_A-OL | I_snow | 70.087 | 70.849 |
 | C0:MODIS_A-OL | RZMC_mean | 0.012 | 0.013 |
 | C0:MODIS_A-OL | dET | 34.81 | 36.618 |
 | C0:MODIS_A-OL | dFSW | 0.002 | -0.0 |
 | C0:MODIS_A-OL | dRunoff | 32.821 | 33.401 |
 | C0:MODIS_A-OL | dStorage | 2.448 | 0.822 |
+| C0:MODIS_A-OL | residual | 0.007 | 0.008 |
 | C0:MODIS_T-OL | I_snow | 71.13 | 72.311 |
 | C0:MODIS_T-OL | RZMC_mean | 0.012 | 0.013 |
 | C0:MODIS_T-OL | dET | 36.114 | 38.195 |
@@ -143,10 +144,10 @@ Mask tiles: 46602. Fractions are domain-mean term difference / domain-mean I_sno
 
 | contrast | var | gap_days_removed | original | change |
 |---|---|---|---|---|
-| C0:A_to_J1-OL | I_snow | nan | 83.882 | nan |
+| C0:A_to_J1-OL | I_snow | nan | 83.893 | nan |
 | C0:A_to_J1-OL | dET | 43.651 | 44.035 | -0.384 |
 | C0:A_to_J1-OL | dRunoff | 38.619 | 38.981 | -0.361 |
-| C0:MODIS_A-OL | I_snow | nan | 70.08 | nan |
+| C0:MODIS_A-OL | I_snow | nan | 70.087 | nan |
 | C0:MODIS_A-OL | dET | 34.239 | 34.81 | -0.571 |
 | C0:MODIS_A-OL | dRunoff | 32.296 | 32.821 | -0.525 |
 | C0:MODIS_T-OL | I_snow | 70.33 | 71.13 | -0.8 |
@@ -167,7 +168,7 @@ Mask tiles: 46602. Fractions are domain-mean term difference / domain-mean I_sno
 | C0:T_to_J2-OL | I_snow | 69.374 | 70.442 | -1.068 |
 | C0:T_to_J2-OL | dET | 35.078 | 35.764 | -0.687 |
 | C0:T_to_J2-OL | dRunoff | 31.667 | 32.23 | -0.562 |
-| C0:VIIRS_J1-OL | I_snow | nan | 74.955 | nan |
+| C0:VIIRS_J1-OL | I_snow | nan | 74.964 | nan |
 | C0:VIIRS_J1-OL | dET | 36.764 | 37.37 | -0.606 |
 | C0:VIIRS_J1-OL | dRunoff | 34.226 | 34.795 | -0.569 |
 | C1:T_control-T_to_J2 | I_snow | 1.912 | 1.376 | 0.537 |
@@ -182,18 +183,18 @@ Mask tiles: 46602. Fractions are domain-mean term difference / domain-mean I_sno
 | C4:T_to_J2-TA_to_J1J2 | I_snow | -13.831 | -13.996 | 0.165 |
 | C4:T_to_J2-TA_to_J1J2 | dET | -7.546 | -7.619 | 0.073 |
 | C4:T_to_J2-TA_to_J1J2 | dRunoff | -8.2 | -8.282 | 0.083 |
-| C5:A_control-A_to_J1 | I_snow | nan | -9.751 | nan |
+| C5:A_control-A_to_J1 | I_snow | nan | -9.754 | nan |
 | C5:A_control-A_to_J1 | dET | -5.05 | -5.12 | 0.07 |
 | C5:A_control-A_to_J1 | dRunoff | -3.861 | -3.948 | 0.088 |
-| C6:MODIS_T-MODIS_A | I_snow | nan | 1.044 | nan |
+| C6:MODIS_T-MODIS_A | I_snow | nan | 1.043 | nan |
 | C6:MODIS_T-MODIS_A | dET | 1.204 | 1.305 | -0.101 |
 | C6:MODIS_T-MODIS_A | dRunoff | -0.374 | -0.424 | 0.049 |
 | C7:MODIS_A-MODIS_TA | I_snow | nan | -47.02 | nan |
 | C7:MODIS_A-MODIS_TA | dET | -16.903 | -17.29 | 0.387 |
 | C7:MODIS_A-MODIS_TA | dRunoff | -27.622 | -28.086 | 0.464 |
-| C8:A_to_J1-T_to_J2 | I_snow | nan | 10.072 | nan |
+| C8:A_to_J1-T_to_J2 | I_snow | nan | 10.071 | nan |
 | C8:A_to_J1-T_to_J2 | dET | 4.652 | 4.688 | -0.036 |
 | C8:A_to_J1-T_to_J2 | dRunoff | 4.439 | 4.479 | -0.04 |
-| C9:A_to_J1-TA_to_J1J2 | I_snow | nan | -3.923 | nan |
+| C9:A_to_J1-TA_to_J1J2 | I_snow | nan | -3.925 | nan |
 | C9:A_to_J1-TA_to_J1J2 | dET | -2.894 | -2.932 | 0.038 |
 | C9:A_to_J1-TA_to_J1J2 | dRunoff | -3.76 | -3.803 | 0.043 |

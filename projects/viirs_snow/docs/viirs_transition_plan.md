@@ -74,6 +74,7 @@ member there is no ensemble spread.
 
 Two arms with the same build, forcing and start state: `viirs_A_control` (Aqua only, `nml_A1`, 2020-08-01 to
 2026-08-01) and `viirs_A_to_J1` (J1 only, `nml_A2`, from `A_control`'s 2023-08-01 restart). Aqua and J1 are both 13:30.
+The results use the reruns `viirs_A_control_incr` / `viirs_A_to_J1_incr` (same setup, `catch_progn_incr` output on).
 
 | ID | A - B | Period | Same start state? | What it isolates |
 |---|---|---|---|---|
@@ -295,3 +296,4 @@ Still open:
 | 2026-11-21 | **Analyses B, C, D, D2 and E run** (SLURM arrays 59364204 B, 59364397/59364576 C, 59364182 D, 59364691/59364715 D2, 59364708 E). Results summarised in "Results at a glance" and `viirs_transition_report.md`. Open items 2 and 5 and the D [CHECK] closed; input-gap cause recorded; decision rule kept PROPOSED with the C finding and options; IMS SY5-6, upstream MODIS gaps, week-8 J1/J2 dip and B/D unit reconciliation added as open items. |
 | 2026-11-21 | **Decision rule confirmed by amfox** (water-balance flux terms keep 10% + same sign; skill = same sign in every year + bootstrap CI excludes 0; residual/dStorage descriptive). Set after the results were seen; flags re-run with `rule2.py`. Changed calls: C2 SNOTEL depth (difference -> none), C4 post SNOTEL SWE (none -> difference); 14 water-balance terms now descriptive. |
 | 2026-11-22 | **IMS correction propagated.** 2024+ IMS N-S flip found and corrected in scoring; `rule2.py --imsfix` re-flags skill (C1, C2 IMS now resolvable, C4 DoD IMS no longer); `C_skill_results.md`, `figC_1`, report and plan updated; open item 6 closed; extra input gap days from E2 recorded; B/D reconciliation noted. M21C 2000-2024 IMS comparison (year 2024) uses the flipped files: not yet redone. |
+| 2026-11-29 | **Aqua-only / J1-only arms rerun with increments** (`viirs_A_control_incr`, `viirs_A_to_J1_incr`, both to 2026-08-01, no errors). Re-extracted D, D2 and B (arrays 59469104/59469475 `wb_extract`, 59469105 `wb2_extract`, 59469106/59469206 `incr_stats`; tasks 5-6); reran `wb_analyze`, `wb2_analyze`, `rule2.py`, `incr_summary.py` (7-arm colours and bar widths). Measured I_snow matches the earlier budget-based values to 0.01 kg m-2; residual <= 0.02; no rule2 call changed; "derived" wording removed from report and brief. B: J1 vs J2 = ~8% more increment tile-days and net/abs 71% vs 65%, mean increment ~4% larger. Analysis E not run for the Aqua-to-J1 pair. |

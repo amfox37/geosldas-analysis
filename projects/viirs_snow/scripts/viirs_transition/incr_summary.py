@@ -21,14 +21,15 @@ CFG = json.load(open(PROJECT / "config" / "arms.json"))
 IN = PROJECT / "output" / "incr_stats"
 FIG = PROJECT / "docs" / "viirs_transition_report_figures"
 ARMS = [a for a in CFG["arms"] if a != "OL" and (IN / f"incr_stats_{a}.nc").exists()]   # OL writes no catch_progn_incr (getinnov only)
-# Arms run without the catch_progn_incr collection (A_control, A_to_J1) have all-zero stats files: leave them out.
+# A run without the catch_progn_incr collection gives an all-zero stats file: leave it out (the first A_control/A_to_J1 runs did).
 ARMS = [a for a in ARMS if netCDF4.Dataset(IN / f"incr_stats_{a}.nc")["step_n"][:].sum() > 0]
 IARMS = [a for a in CFG["arms"] if (IN / f"innov_{a}.nc").exists()]
 SY = CFG["snow_years"]
 NB, NL = 5, 8
 NHB = [2, 3, 4]                                    # bands >= 30N
 BN = ["S_hemisphere", "N_0_30", "N_30_45", "N_45_60", "N_60_90"]
-COL = {"OL": "#898781", "T_to_J2": "#2a78d6", "TA_to_J1J2": "#eb6834", "T_control": "#1baf7a", "TA_control": "#6250d6"}
+COL = {"OL": "#898781", "T_to_J2": "#2a78d6", "TA_to_J1J2": "#eb6834", "T_control": "#1baf7a", "TA_control": "#6250d6",
+       "A_control": "#c2378f", "A_to_J1": "#c9a100"}
 SPN = ["Aqua", "Terra", "J1", "J2"]
 
 
@@ -109,12 +110,12 @@ def main():
     # tile-level annual net/abs (from tile arrays) -> distribution check
     # ---- figure B_1: step-class fractions
     fig, ax = plt.subplots(figsize=(10, 4))
-    w = 0.16
+    w = 0.8 / len(ARMS)                                # bar width and offsets scale with the number of arms drawn
     for i, a in enumerate(ARMS):
         vals = [(R[(a, s["id"])]["ntn"][2] + R[(a, s["id"])]["ntn"][3]) / max(R[(a, s["id"])]["n_any"], 1) * 100 if (a, s["id"]) in R else np.nan for s in SY]
-        ax.bar(np.arange(len(SY)) + (i - 1.5) * w, vals, w, color=COL[a], label=a)
+        ax.bar(np.arange(len(SY)) + (i - (len(ARMS) - 1) / 2) * w, vals, w, color=COL[a], label=a)
     ax.set_xticks(range(len(SY))); ax.set_xticklabels([s["id"] for s in SY]); ax.set_ylabel("% of increment tile-days with >= 2 steps (N of 30N)")
-    ax.legend(frameon=False, ncol=5, fontsize=8); fig.tight_layout(); fig.savefig(FIG / "B_1_double_fraction.png", dpi=130); plt.close(fig)
+    ax.legend(frameon=False, ncol=4, fontsize=8); fig.tight_layout(); fig.savefig(FIG / "B_1_double_fraction.png", dpi=130); plt.close(fig)
     # ---- figure B_2: UTC step x lon sector pattern (SY2 pre, SY5 post), per arm
     fig, axs = plt.subplots(2, len(ARMS), figsize=(3.0 * len(ARMS), 5.2), sharey=True)
     for j, a in enumerate(ARMS):
@@ -132,12 +133,13 @@ def main():
     # ---- figure B_3: net/abs and cap
     fig, axs = plt.subplots(1, 2, figsize=(10, 3.8))
     for i, a in enumerate(ARMS):
-        axs[0].bar(np.arange(len(SY)) + (i - 1.5) * w, [R[(a, s["id"])]["net"] / max(R[(a, s["id"])]["ab"], 1e-9) * 100 if (a, s["id"]) in R else np.nan for s in SY], w, color=COL[a], label=a)
-        axs[1].bar(np.arange(len(SY)) + (i - 1.5) * w, [R[(a, s["id"])]["cap"] / max(R[(a, s["id"])]["nnz"], 1) * 100 if (a, s["id"]) in R else np.nan for s in SY], w, color=COL[a])
+        axs[0].bar(np.arange(len(SY)) + (i - (len(ARMS) - 1) / 2) * w, [R[(a, s["id"])]["net"] / max(R[(a, s["id"])]["ab"], 1e-9) * 100 if (a, s["id"]) in R else np.nan for s in SY], w, color=COL[a], label=a)
+        axs[1].bar(np.arange(len(SY)) + (i - (len(ARMS) - 1) / 2) * w, [R[(a, s["id"])]["cap"] / max(R[(a, s["id"])]["nnz"], 1) * 100 if (a, s["id"]) in R else np.nan for s in SY], w, color=COL[a])
     axs[0].set_ylabel("net / abs increment (%)"); axs[1].set_ylabel("% of increments at the 5 kg m-2 cap")
     for ax in axs:
         ax.set_xticks(range(len(SY))); ax.set_xticklabels([s["id"] for s in SY])
-    axs[0].legend(frameon=False, fontsize=7, ncol=2); fig.tight_layout(); fig.savefig(FIG / "B_3_netabs_cap.png", dpi=130); plt.close(fig)
+    fig.legend(*axs[0].get_legend_handles_labels(), loc="upper center", ncol=len(ARMS), frameon=False, fontsize=7)
+    fig.tight_layout(rect=(0, 0, 1, 0.93)); fig.savefig(FIG / "B_3_netabs_cap.png", dpi=130); plt.close(fig)
     # ---- innovations
     md.append("\n## B4. Innovations (obs - forecast) of the second sensor, by arm\n")
     md.append("Tiles north of 30N where both sensors of a pair have an obs that day (Terra+Aqua; J1+J2). OmF mean and RMS in SCF units (0-1 fraction as stored in ObsFcstAna). "
@@ -164,11 +166,13 @@ def main():
                 v = IV[(a, s["id"], sp)]
                 md.append(f"| {a} | {s['id']} | {sp} | {v[4]:.0f} | {v[0]:+.4f} | {v[1]:.4f} | {v[2]:.4f} | {v[3]:.2f} |")
     fig, axs = plt.subplots(1, 2, figsize=(10, 3.8))
+    wi = 0.8 / len(IARMS)                              # B_4 draws IARMS (includes OL), so its own width
     for k, sp in enumerate(("Aqua", "J2")):
         for i, a in enumerate(IARMS):
-            axs[k].bar(np.arange(len(SY)) + (i - 2) * w, [IV.get((a, s["id"], sp), (np.nan,) * 5)[1] for s in SY], w, color=COL[a], label=a)
+            axs[k].bar(np.arange(len(SY)) + (i - (len(IARMS) - 1) / 2) * wi, [IV.get((a, s["id"], sp), (np.nan,) * 5)[1] for s in SY], wi, color=COL[a], label=a)
         axs[k].set_title(f"{sp} RMS OmF, pair tiles N of 30N", fontsize=9); axs[k].set_xticks(range(len(SY))); axs[k].set_xticklabels([s["id"] for s in SY])
-    axs[0].legend(frameon=False, fontsize=7, ncol=2); fig.tight_layout(); fig.savefig(FIG / "B_4_second_sensor_innov.png", dpi=130); plt.close(fig)
+    fig.legend(*axs[0].get_legend_handles_labels(), loc="upper center", ncol=len(IARMS), frameon=False, fontsize=7)
+    fig.tight_layout(rect=(0, 0, 1, 0.93)); fig.savefig(FIG / "B_4_second_sensor_innov.png", dpi=130); plt.close(fig)
     (FIG / "B_summary.md").write_text("\n".join(md) + "\n")
     print("wrote", FIG / "B_summary.md")
 

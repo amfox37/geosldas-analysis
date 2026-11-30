@@ -315,9 +315,10 @@ def main():
                "term as a diagnostic; the confirmed calls are in `rule2_water_balance.csv`.\n",
                mdtable(dec.round(3))]
     derived = [n for n in names if arms[n]["no_incr"]]
-    md_out.insert(1, f"**No increment output for {derived}** (catch_progn_incr off in HISTORY.rc). In every row that involves them "
-                  "(including the MODIS_A and VIIRS_J1 series and C5-C9), I_snow is DERIVED as dET + dRunoff + dStorage + dFSW and "
-                  "there is no residual. For the runs with increments the domain-mean residual is at most 0.023 kg m-2.\n")
+    if derived:
+        md_out.insert(1, f"**No increment output for {derived}** (catch_progn_incr off in HISTORY.rc). In every row that involves them, "
+                      "I_snow is DERIVED as dET + dRunoff + dStorage + dFSW and there is no residual. For the runs with increments "
+                      "the domain-mean residual is at most 0.023 kg m-2.\n")
     miss = {n: ([m for m in arms[n]["missing"] if m[0] != "incr"] if arms[n]["no_incr"] else arms[n]["missing"]) for n in names}
     md_out += ["\n## Input gaps recorded by wb_extract.py\n", "```", json.dumps(miss), "```"]
     open(f"{a.figdir}/D_water_balance_tables.md", "w").write("\n".join(md_out))

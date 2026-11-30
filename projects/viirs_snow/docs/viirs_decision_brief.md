@@ -35,8 +35,9 @@ each for snow skill and for the water balance.
 - **MODIS Aqua alone behaves like MODIS Terra alone** (74 vs 75), and adding Terra to Aqua again adds about 47.
 - **Aqua to J1** (same overpass time): water added +10 (+13%, not a clear difference), and skill slightly better with J1
   on all four measures.
-- The J1 and Aqua water numbers are derived from the water budget, because those runs saved no increment files. Details:
-  `viirs_transition_report.md`.
+- The J1 and Aqua water numbers are now measured from the model increments (runs repeated with increment output on, 2026-11-29);
+  they match the earlier budget-based estimates to 0.01. J1 adds more than J2 mainly because it updates more often and its
+  updates add snow more consistently, not because each update is larger. Details: `viirs_transition_report.md`.
 
 ## Summary table
 
