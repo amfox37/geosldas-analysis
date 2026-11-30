@@ -146,8 +146,10 @@ MODIS Terra 75, MODIS Aqua 74, VIIRS J2 74, VIIRS J1 84, VIIRS J1+J2 88, MODIS T
     +0.02), and small over deep late-winter snow and tundra (+0.005). That points to a small difference in how the
     two satellites' snow retrievals handle pixels with a weak snow signal.
   - J1 also keeps 10% more cells that J2 rejects as cloudy than the reverse.
-  - Which one is closer to the truth is open. Both read lower than MODIS Aqua, J2 more so; independent skill is mixed.
-- **So the cost of a second VIIRS satellite depends on which one you start from:** +14 over J2 alone, +4 over J1 alone
+  - Which one is closer to the truth is open. Both read lower than MODIS Aqua, J2 more so. Skill does not settle it: of the independent
+    station measures only GHCN depth shows a clear difference (J2 better, 0.39 mm); the two SNOTEL measures do not.
+    IMS slightly favours J1 but is not independent.
+- **So the water added by a second VIIRS satellite depends on which one you start from:** +14 over J2 alone, +4 over J1 alone
   (the latter not a clear difference).
 - The MODIS-to-VIIRS skill result is repeated, and is more consistent, with Aqua and J1. IMS is not independent.
 

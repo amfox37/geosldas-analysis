@@ -71,7 +71,8 @@ months), `j1j2_disagree_report.py` (tables and figures).
 - **Which satellite is right is not settled.**
   - The obs study (`viirs_obs_study_report.md` B1, P3-P7 2024) found both read lower than MODIS Aqua on snowy cells
     (J1 -0.015, J2 -0.027), so J1 is the closer of the two. MODIS is not truth, though.
-  - The independent skill scores are mixed: J1 is better on IMS (+0.04 pp), J2 on GHCN depth (0.39 mm).
+  - Skill does not settle it. Of the independent station measures, only GHCN depth shows a clear difference (J2
+    better, 0.39 mm); the two SNOTEL measures do not. IMS slightly favours J1 (+0.04 pp) but is not independent.
 
 ## Caveats
 
