@@ -14,8 +14,10 @@ each for snow skill and for the water balance.
   mostly to runoff (about 62%) and evapotranspiration (about 35%), and raises root-zone soil moisture by about 0.007 m3 m-3.
 - **Switching to VIIRS barely changes the water balance if you compare one sensor with one sensor** (MODIS Terra 75 vs
   VIIRS J2 74 kg m-2 per year: no clear difference). **Two VIIRS satellites (J1+J2) add only 88**, about 14 more than J2 alone
-  (+19%), and 29% less than MODIS Terra+Aqua. The reason: MODIS Terra+Aqua updates the snow twice a day on 54% of tile-days; the
-  two VIIRS satellites share one update window and are averaged into one observation, so VIIRS never updates twice.
+  (+19%), and 29% less than MODIS Terra+Aqua. That +14 depends on which satellite you start from: J1 alone adds about 84,
+  so measured from J1 the second satellite adds only about 4 (+5%, no clear difference; see the update below). The reason
+  VIIRS adds less than MODIS Terra+Aqua: MODIS updates the snow twice a day on 54% of tile-days, while the two VIIRS
+  satellites share one update window and are averaged into one observation, so VIIRS never updates twice.
 - **Skill hardly changes with any of these choices.** Assimilating snow cover improves skill a little (for example SNOTEL
   snow water error by 1.3 mm out of about 208 mm). Every difference between configurations is a fraction of that: VIIRS is
   slightly better than MODIS (+0.26 percentage points of IMS accuracy, +0.2 to +0.4 mm on SNOTEL water equivalent), and a
