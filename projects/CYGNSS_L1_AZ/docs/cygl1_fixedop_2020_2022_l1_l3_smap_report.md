@@ -86,7 +86,7 @@ Let `inn = O − F_OL` and `dF = F_DA − F_OL`, both evaluated at the monitor o
 
 ![L1 spring-window mean correlation and optimal amplitude](cygl1_fixedop_2020_2022_l1_l3_smap_figures/l1_arms_spring_mechanism_heatmap.png)
 
-**Fig. 9.** The same spring-window distinction summarized as heatmaps. The terms “signal collapse” and “overshoot” follow the original report’s interpretation. The later [operator skill report](cygl1_operator_skill_report.md) adds evidence linking spring losses to reduced SM-term skill and differences in gain; this figure alone does not attribute the underlying physical cause.
+**Fig. 9.** The same spring-window distinction summarized as heatmaps. The terms “signal collapse” and “overshoot” follow the original report’s interpretation. The later [operator skill report](cygl1_operator_skill_report.md) finds that spring losses occur alongside lower CYGNSS–model agreement (there called "SM-term skill") and differences in gain. As its 2026-11-30 correction explains, this agreement does not measure operator quality, and neither report establishes the physical cause.
 
 ## 7. MSE and forecast-change correlation across arms
 

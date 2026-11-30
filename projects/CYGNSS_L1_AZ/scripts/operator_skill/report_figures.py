@@ -268,7 +268,7 @@ def fig_obs_level(a):
     q = q[q.rule == 'dominant72']
     specs = [('fcst_ol_tab', 'H(x) octile of the L1 obs', None),
              ('smterm', 'SM-term octile of the L1 obs', None),
-             ('tile_smskill', 'tile SM-term skill tercile', ['T1 low', 'T2 mid', 'T3 high']),
+             ('tile_smskill', 'tile CYGNSS-model agreement tercile', ['T1 low', 'T2 mid', 'T3 high']),
              ('period', 'period', ['spring window', 'other', 'Oct-Jan'])]
     fig, axs = plt.subplots(2, len(specs), figsize=(3.4 * len(specs), 5.6), sharey='row')
     for j, (v, lab, order) in enumerate(specs):
@@ -338,7 +338,7 @@ def fig_four_corners(a):
     panels = [('pct_L1_ASCAT', 'L1 DA: ASCAT O-F stdv change', -10, 10, 'RdBu_r', '% (DA-OL)/OL'),
               ('pct_L3_ASCAT', 'L3 DA: ASCAT O-F stdv change', -10, 10, 'RdBu_r', '% (DA-OL)/OL'),
               ('pct_SMAP_ASCAT', 'SMAP DA: ASCAT O-F stdv change', -40, 40, 'RdBu_r', '% (DA-OL)/OL (wider scale)'),
-              ('rs_smterm', 'L1 operator: SM-term skill', -0.6, 0.6, 'RdBu_r', 'rank correlation'),
+              ('rs_smterm', 'CYGNSS-model agreement (SM term)', -0.6, 0.6, 'RdBu_r', 'rank correlation'),
               ('dFstd_L1_ascat', 'L1 DA: forecast SM stdv at ASCAT obs', -10, 10, 'RdBu_r', '% change vs OL')]
     map_grid(t, panels, 3, 'fig06_four_corners_ascat.png',
              f'Four Corners ASCAT penalty, 2020-22 (outline: penalty region, {reg.sum()} tiles; L1-area tiles only)',
@@ -374,7 +374,7 @@ def fig_spring_monthly(a):
     ax.set_ylabel('SMAP Tb O-F stdv\nchange vs OL (%)')
     ax.set_title('(a) SMAP Tb O-F change (domain); negative = DA better', loc='left', fontsize=9)
     ax.legend(ncol=3, loc='lower left')
-    series = [('rs_smterm_w', '(b) L1 operator SM-term skill (within-tile Spearman, assimilated obs)', 'rank corr', '#D55E00'),
+    series = [('rs_smterm_w', '(b) CYGNSS-model agreement (within-tile Spearman, assimilated obs)', 'rank corr', '#D55E00'),
               ('r_SMAPh_w', '(c) corr(L1 innovation, SMAP Tbh innovation); more negative = more consistent', 'Pearson r',
                '#009E73'),
               ('fcstvar', '(d) ensemble spread of H(x): sets the gain (high in spring 2021 and Apr-May 2022)', 'dB$^2$', '0.3')]
@@ -404,7 +404,7 @@ def fig_spring_maps(a):
     t['dSMAP'] = t.SMAP_L1 - t.SMAP_L3
     panels = [('SMAP_L1', 'L1 DA: SMAP Tb change, 3 springs', -10, 10, 'RdBu_r', '% (DA-OL)/OL'),
               ('SMAP_L3', 'L3 DA (control): SMAP Tb change, 3 springs', -10, 10, 'RdBu_r', '% (DA-OL)/OL'),
-              ('rs_smterm_dgood', 'SM-term skill, spring minus good months', -0.6, 0.6, 'RdBu_r', 'rank corr change'),
+              ('rs_smterm_dgood', 'CYGNSS-model agreement, spring minus good months', -0.6, 0.6, 'RdBu_r', 'rank corr change'),
               ('r_SMAPh_spr', 'spring corr(L1 inn, SMAP Tbh inn)', -0.5, 0.5, 'RdBu_r', 'Pearson r')]
 
     def scatter(ax):
@@ -441,18 +441,18 @@ def fig_tile_link(a):
                         color=col, ms=6, capsize=2, lw=1.5, label=lab)
         ax.axhline(0, color='0.6', lw=0.8)
         ax.set_xticks(x); ax.set_xticklabels(['T1 low', 'T2', 'T3 high'])
-        ax.set_xlabel('tile SM-term skill tercile')
+        ax.set_xlabel('tile CYGNSS-model agreement tercile')
         ax.set_ylabel('SMAP Tb O-F stdv change (%), tile median')
-        ax.set_title('SMAP Tb benefit by SM-term skill (95% block bootstrap)')
+        ax.set_title('SMAP Tb benefit by CYGNSS-model agreement (95% block bootstrap)')
         ax.legend(loc='lower left')
 
-    panels = [('rs_smterm', 'L1 operator: SM-term skill', -0.6, 0.6, 'RdBu_r', 'rank correlation'),
+    panels = [('rs_smterm', 'CYGNSS-model agreement (SM term)', -0.6, 0.6, 'RdBu_r', 'rank correlation'),
               ('L1:SMAP_Tb', 'L1 DA: SMAP Tb change', -6, 6, 'RdBu_r', '% (DA-OL)/OL'),
               ('L3:SMAP_Tb', 'L3 DA (control): SMAP Tb change', -6, 6, 'RdBu_r', '% (DA-OL)/OL'),
               ('L1-L3:SMAP_Tb', 'L1 DA minus L3 DA: SMAP Tb change', -6, 6, 'RdBu_r', 'percentage points'),
               ('r_SMAPh', 'corr(L1 inn, SMAP Tbh inn); negative = consistent', -0.5, 0.5, 'RdBu_r', 'Pearson r')]
     map_grid(t, panels, 3, 'fig05_operator_skill_vs_da_benefit.png',
-             'Where the L1 operator has SM skill, L1 DA improves SMAP Tb; L3 DA does not show this pattern '
+             'Where CYGNSS agrees with model SM, L1 DA improves SMAP Tb; L3 DA does not show this pattern '
              '(2020-22, L1-area tiles)', extra=terciles)
 
 

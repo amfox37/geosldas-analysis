@@ -15,10 +15,11 @@ Code: [Reproducing](#reproducing).*
 2. **The SMAP and ASCAT measures disagree, so one score hides the story.** The SMAP-reference measures agree with each other (r = 0.73)
    and so do the ASCAT-reference ones (r = 0.71), but the two groups barely agree (r = 0.21). Tiles that are better on both are
    south-central and southeast, with more obs. Tiles better against SMAP and worse against ASCAT are on the northeast plateau.
-3. **L1 helps where the soil moisture actually varies.** The benefit follows the operator's soil-moisture (SM) skill, the OL SM
+3. **L1 benefit is associated with how well CYGNSS tracks the model's soil moisture.** *(Corrected 2026-11-30: "SM-term skill" in this report means this
+   agreement, not operator quality; see the [operator-skill report](cygl1_operator_skill_report.md).)* The benefit also follows the OL SM
    variability and the obs count. The operator's sensitivity per unit soil moisture is about the same everywhere. The SM signal is only about 1 dB,
-   against a 2.8 dB geometry term and 2.75 dB obs error, so it is lost where the soil seldom changes (western deserts, barren tiles). It also weakens
-   in spring, when the gain against SMAP falls from +2.7% (DJF) to about +0.5% (MAM, JJA). The sensitivity numbers are model-derived and
+   against a 2.8 dB geometry term and 2.75 dB obs error, so it may be lost where the soil seldom changes (western deserts, barren tiles). Separately,
+   the gain against SMAP is smaller in spring and summer: it falls from +2.7% (DJF) to about +0.5% (MAM, JJA). The sensitivity numbers are model-derived and
    preliminary ([§5](#5-why-the-sm-signal-varies-preliminary)).
 4. **Vegetation does not explain it here.** LAI, opacity and cover type add nothing once soil moisture and elevation are controlled for.
    Arizona is too sparse to test it (median opacity 0.05). The one hint is a smaller SMAP gain with more spring LAI among open-shrub tiles.
@@ -37,7 +38,7 @@ or no valid value. The SMAP measures are mostly blue in the south and east; the 
 **Fig. 2.** Left: per-tile agreement between the SMAP group (IV SMAP L3, O−F SMAP, O−F SMOS) and the ASCAT group (IV ASCAT, O−F ASCAT). Counts are of the
 552 mask tiles; 157 tiles have no ASCAT. Right: the SMAP-group minus ASCAT-group score (scale-only), green = SMAP side.
 
-![Drivers: operator SM-term skill, OL SM variability, elevation, L1 obs count](benefit_drivers_figures/fig10_maps_drivers.png)
+![Drivers: CYGNSS–model agreement ("SM-term skill"), OL SM variability, elevation, L1 obs count](benefit_drivers_figures/fig10_maps_drivers.png)
 
 **Fig. 3.** The main drivers on the same tiles. SM-term skill and OL SM variability are highest in the same south-central and eastern tiles that benefit most
 against SMAP. The obs count is highest in the south-central domain.
@@ -129,7 +130,8 @@ Spatial-block CV R² (gradient boosting) against a lat/lon-only model and a perm
 
 - Domain level: the L1 O−F gain against SMAP falls from +2.7% (DJF) to +0.7% (MAM) and +0.5% (JJA). ASCAT is negative in every season (worst in SON, −4.1%).
   L1 minus L3 against SMAP is worst in MAM (−1.7).
-- Operator SM-term skill rises slightly in JJA (+0.04) and dips in SON (−0.03); it does not dip in spring. SM-term variance, LAI, H(x) std and the outlier fraction rise in MAM/JJA.
+- CYGNSS–model agreement ("SM-term skill") rises slightly in JJA (+0.04) and dips in SON (−0.03); it does not dip in spring. This seems to disagree with the
+  operator-skill report (§2.3), which finds low agreement in its spring windows. Different months, years or samples might explain it; not yet checked. SM-term variance, LAI, H(x) std and the outlier fraction rise in MAM/JJA.
 - Year-to-year variation is mostly noise (tile ICC 0.34–0.52) and no covariate varies by year, so year-anomaly tests were not possible.
 - With only 4 seasons, the rank correlations of seasonal anomalies with the domain gain are descriptive, and they cannot separate vegetation from the shared seasonal cycle.
 
@@ -220,7 +222,7 @@ A narrow slope distribution is an untested candidate for the weak-H outliers.
 
 1. **IGOT roughness perturbation** (the decisive test). On about five tiles per terrain/vegetation stratum (200–500 OL obs each), recompute H(x) with σ_S and, separately, σ_L at 0.5×, 1× and 2×, using the same
    OL soil-moisture states. Apply the existing per-tile scaling and compare O−H skill and the O−F gain in MAM and DJF. If H only changes by a common factor that scaling absorbs, the hypothesis is rejected cheaply.
-   If roughness is the weak link, SM-term skill and benefit should shift more on high-slope tiles and in spring. The same design with the opacity perturbed would test vegetation.
+   If roughness is the weak link, O−H fit and benefit should shift more on high-slope tiles and in spring. The same design with the opacity perturbed would test vegetation.
 2. **DA_SMAP_fixedop reference arm:** run the drafted ASCAT IV job on Discover, to separate L1-specific effects from generic DA effects on the plateau.
 3. **Seasonal TC/IV:** needs a new Discover run with season-restricted dates; it is the only way to test seasonal swings per tile.
 4. **A second domain** with a different climate and more vegetation, to break the spatial confounding.

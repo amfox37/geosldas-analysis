@@ -3,6 +3,18 @@
 *2026-10-23. Arizona limited domain (lon −118..−106, lat 29..40), EASEv2 M36 (909 tiles), fixed L1 operator build (GEOSldas.x md5
 6a70b496), 2020-01..2022-12. Feeds paper TODO Priority 1 ([../paper/TODO.md](../paper/TODO.md)).*
 
+> **Correction, 2026-11-30: "SM-term skill" is not a measure of operator quality.** It is Spearman(raw O, H − geometry term). The second
+> part mostly follows the model's soil moisture, so the score mainly shows whether raw CYGNSS and the open-loop model get wetter and drier
+> together. Across the 552 tiles it ranks almost the same as Spearman(raw O, own-tile model SM), which uses no operator (ρ = 0.94; tile median
+> 0.28 for both). That score gives the same Tb result: L1 − L3 is +1.57 points [1.03, 2.27] in the low third and −1.50 [−2.27, −0.86] in the
+> high third. Scores for what the operator adds do not show this pattern; their rank correlations with L1 − L3 have the opposite sign
+> (+0.2 to +0.3, against about −0.5). **The published numbers are unchanged.** Read "SM-term skill" below as *CYGNSS–model agreement*.
+> The result does not show that a better operator would help, or rule it out. The score also depends on the open-loop model, how much its soil
+> moisture varies, and geometry effects still in raw O. The earlier partial correlations use the original score and have not been repeated
+> with the operator-free one. **The spring and per-observation results have not been tested without the operator** (this needs the per-observation
+> table on Discover). Figure titles made before this date still use the old wording.
+> Check: `scripts/operator_skill/agreement_vs_operator_check.py`.
+
 ## Summary
 
 The L1 operator H(x) is evaluated against the observations of the unscaled open loop: 470,719 L1 obs, 556 owner tiles with ≥ 100
@@ -21,12 +33,13 @@ obs. The result is then linked to what the primary L1 DA arm does with the obser
 
 **Link to DA benefit** (primary arm `DA_L1_full_xc015_coh040216_fixedop` vs `OLv8_M36_AZ_fixedop`; L3-only DA as the control):
 
-1. **L1 DA improves SMAP/SMOS Tb only where the operator's SM term has skill, and the pattern is specific to L1.**
+1. **L1 DA improves SMAP Tb in the middle and high thirds of CYGNSS–model agreement, but not in the low third. It beats L3 DA only in the high third.**
    - Top vs bottom SM-skill tercile, L1 minus L3 SMAP Tb change: **−3.2 pp [−4.2, −2.4]**.
    - The sign holds and is significant in each year and within every aridity tercile.
    - Low-SM-skill tiles get no Tb benefit from L1 DA (+0.07%), but do get it from L3 DA (−1.83%).
-2. **The spring degradation is the same mechanism in time.**
-   - Each spring the SM-term skill collapses domain-wide (from 0.24–0.39 to 0.06–0.12) as the surface dries.
+2. **Agreement is also low in spring, when L1 DA degrades Tb. A shared cause is a hypothesis.**
+   - Each spring agreement falls domain-wide (from 0.24–0.39 to 0.06–0.12) as the surface dries. The OL SM variability also roughly
+     halves, which could lower the score without any change in the operator.
    - Month by month this tracks the L1-specific SMAP penalty (r = −0.71; −0.61 for calendar-month anomalies) and follows the moving
      window.
    - The difference between 2020/2022 ("signal collapse") and 2021 ("overshoot") comes from the ensemble spread of H(x), i.e. the
@@ -38,14 +51,14 @@ obs. The result is then linked to what the primary L1 DA arm does with the obser
    - L1 analyses from low-H or low-SM-term obs, and spring obs, are what fail to help SMAP Tb (alpha_opt 0.3–0.4).
    - The largest increments are about 2× too large (alpha_opt 0.55).
 4. **The Four Corners ASCAT penalty is not an L1 operator problem.**
-   - Inside the penalty region the operator is better than elsewhere (SM-term skill 0.49 vs 0.25), and the L1 innovations agree
+   - Inside the penalty region CYGNSS–model agreement is higher than elsewhere (0.49 vs 0.25), and the L1 innovations agree
      *more* with SMAP Tb.
    - The penalty is added SM variance on high-plateau grassland, where ASCAT and L3 decouple from SMAP Tb. SMAP-only DA shows the
      same pattern 3–4× stronger.
    - There is no edge effect.
 
-The value of the L1 observations is conditional on the SM term carrying signal. That points to a **state-dependent observation
-error** — larger R where and when the SM term has no skill (dry western desert tiles, spring dry-down) — rather than a fixed calendar
+The benefit of L1 DA is associated with CYGNSS–model agreement. A **state-dependent observation error** is worth testing: larger R
+where and when agreement is low (dry western desert tiles, spring dry-down), rather than a fixed calendar
 gate (§4).
 
 ## Data and method
@@ -72,7 +85,7 @@ July 2020 uses the pre-gate obs files that the runs actually read (`CYGNSS_L1_ba
 **Tile operator metrics** (step 2, `scripts/operator_skill/analyze.py`):
 - Spearman(O, H);
 - geometry-term skill, also partial with incidence removed;
-- SM-term skill, Spearman(O, H − geom), written `rs_smterm`;
+- SM-term skill, Spearman(O, H − geom), written `rs_smterm` (CYGNSS–model agreement, not operator quality; see the correction above);
 - the implied obs-error variance R_impl = var(innovation) − fcstvar;
 - the weak-H outlier fraction (|scaled innovation| > 15 dB);
 - correlations of the L1 innovations with the SMAP Tb and L3 innovations.
@@ -131,7 +144,7 @@ Opacity (−0.10 to +0.27 dB) and slope (< 0.2 dB) matter less. These are the in
 
 ## 2. Link to DA benefit
 
-### 2.1 Per tile, whole period: SM-term skill predicts L1-specific Tb benefit
+### 2.1 Per tile, whole period: CYGNSS–model agreement is associated with the L1 Tb benefit
 
 ![operator skill vs DA benefit](cygl1_operator_skill_report_figures/fig05_operator_skill_vs_da_benefit.png)
 
@@ -144,7 +157,7 @@ innovation correlation (e) and the change by SM-skill tercile (f). Tile medians,
 | T3 (high, > 0.36) | −2.01 [−2.45, −1.65] | −0.35 | −1.49 [−2.24, −0.99] |
 | T3 − T1 | −2.08 [−2.76, −1.46] | +1.49 [+0.71, +1.85] | **−3.20 [−4.22, −2.38]** |
 
-- **The pattern is specific to L1.** L3 DA shows the opposite gradient: its Tb benefit is largest in the dry low-SM-skill tiles.
+- **L1 and L3 DA show different patterns.** L3 DA shows the opposite gradient: its Tb benefit is largest in the dry low-SM-skill tiles.
 - **SMOS Tb** agrees: L1 − L3, T3 − T1 = −1.90 [−2.91, −1.29].
 - **Controls.** Controlling for mean SFMC, L1 obs count, latitude and longitude, the partial Spearman of SM-term skill with L1 − L3
   SMAP Tb is −0.25 [−0.36, −0.13]. It is significant in 2020, 2021 and 2022 separately, and within each aridity tercile.
@@ -195,7 +208,7 @@ Primary arm, 2020–22.
 - **Increment size.** The largest-increment quintile (|A−F| > 0.34 dB) is over-weighted: SMAP alpha_opt 0.55 [0.51, 0.59]. It
   realizes −1.5% where optimally scaled increments would give −4.5%. Quintiles 3–4 are about right (alpha_opt 1.1–1.3).
 
-### 2.3 Spring windows: the same mechanism in time
+### 2.3 Spring windows: low agreement at the same time (cause not tested)
 
 ![spring monthly](cygl1_operator_skill_report_figures/fig07_spring_monthly.png)
 
@@ -219,15 +232,17 @@ the spring L1–SMAP innovation correlation, and the L1-specific penalty against
 
 - **What happens in spring.** As the surface dries, the within-tile SM-term std falls to 0.53–0.70 dB (0.92–1.14 dB in the rest of
   the year) and the OL SFMC std falls about 2× (0.012–0.017 vs 0.027–0.033). O keeps tracking the geometry term (geometry skill rises to 0.53).
+- **Not separated:** lower SM variability alone could reduce this score. The benefit-drivers report (§4) says SM-term skill does *not* dip in
+  spring, using calendar seasons. Different months, years or samples might explain that, but this has not been checked.
 - **Month by month,** the L1-specific SMAP penalty (L1 minus L3, domain) tracks:
   - SM-term skill: r = −0.71 (calendar-month anomalies −0.61; Feb–Jun across years −0.71);
   - corr(L1, SMAPh innovation): +0.62.
   - The correlations are lag 0; ±1-month lags are much weaker.
 - **The moving window follows the dry-down.** Feb SM-term skill was 0.36 in 2020 (SMAP −2.1%) but 0.06 in 2022 (+2.5%). Jun was 0.05
   in 2020 (+2.6%) but 0.28 in 2022 (0.0%).
-- **Low skill is necessary but not sufficient.** Oct–Nov months also have low SM-term skill, but both arms gain strongly in autumn,
+- **Low agreement does not always mean a penalty.** Oct–Nov months also have low SM-term skill, but both arms gain strongly in autumn,
   so L1 still beats the OL there.
-- **Two mechanisms are one weak-signal state at two gain levels.** Ensemble spread of H(x) in spring: 1.16, 1.61 and 1.44 dB² in
+- **One possible reading: one weak-signal state at two gain levels.** Ensemble spread of H(x) in spring: 1.16, 1.61 and 1.44 dB² in
   2020, 2021 and 2022. SMAP noise: 5.7, 12.9 and 12.2% of OL MSE. The 2021 "overshoot" is the same weak signal assimilated with a
   larger gain.
 - **The collapse does not select tiles.** It is domain-wide. The tile-level predictor of the spring penalty is the spring L1–SMAP
@@ -258,7 +273,7 @@ Mexico.
   SMAP DA.
 - **L1 DA has its best SMAP Tb result there:** −2.3% vs −1.2% in the rest.
 
-**The operator is as good or better in the region:**
+**Agreement is higher in the region, and overall Spearman(O, H) is similar:**
 
 | Metric | Region | Rest |
 |---|---|---|
@@ -289,9 +304,10 @@ the boundary, and it does not spill into the non-L1 tiles to the north (−0.1%)
 
 - **The physical structure survives z-score scaling.** The terrain-aware geometry term explains much of what the observations do,
   beyond incidence angle. That supports the paper's operator claim.
-- **The geometry term is not what makes L1 useful for DA.** The DA value comes from the SM term. Where and when that term has no skill —
-  western low deserts, spring dry-down, part of autumn — the L1 increments are noise relative to SMAP Tb (alpha_opt 0.3–0.4). They are
-  still assimilated with the same R.
+- **What makes L1 useful for DA is not established.** The Tb benefit is associated with CYGNSS–model agreement, which can be calculated without
+  the operator. The operator-specific scores tested do not show the same pattern (their relationship with L1 − L3 has the opposite sign). This does not show that geometry errors are unimportant: the geometry term
+  varies 2.8× as much as the SM term and could hide the signal. The low alpha_opt values (0.3–0.4) are for the low-H, low-SM-term and
+  spring groups in §2.2. They show increments that are too large against SMAP Tb, but not why. The same R is used in all cases.
 - **The weak-H outliers** are the one clear operator breakdown. The coherency filter already removes most of them, and the rest are
   locally harmful but negligible in aggregate.
 - **The ASCAT penalty is a monitor-disagreement region, not an operator failure.** It should be reported in the paper (§5.1/§6) as
@@ -299,11 +315,12 @@ the boundary, and it does not spill into the non-L1 tiles to the north (−0.1%)
 
 ## 4. Implications and next steps
 
-- **State-dependent R instead of a calendar gate** (replaces the "errstd ×2 Feb–Jun" proposal in the arm-comparison report §4).
-  - Inflate R when the SM term carries no signal.
-  - Candidate predictors, available before the analysis: the OL within-tile SFMC variability, or a rolling SM-term skill.
+- **Test a state-dependent R instead of a calendar gate** (hypothesis; replaces the "errstd ×2 Feb–Jun" proposal in the arm-comparison report §4).
+  - Try inflating R when CYGNSS–model agreement is low. Low agreement does not by itself mean high observation error.
+  - Candidate predictors, available before the analysis: the OL within-tile SFMC variability, or rolling CYGNSS–model agreement.
+    Both use the model's own soil moisture, so also test predictors that do not, and evaluate with independent data.
     Their monthly correlations with the L1-specific penalty are −0.70 and −0.71.
-  - Per tile, use the whole-period SM-term skill.
+  - Per tile, calculate agreement from a development period only, not from the evaluation period.
   - Define and freeze the predictors on a development period first (TODO "Seasonal/adaptive R sensitivity").
 - **A normalized-innovation gross check for L1.** Reject |O−F|/√(R+HPHᵀ) > 4. It would hit mainly the 345 assimilated weak-H outliers
   (median normalized innovation 4.8). It is cheap and removes a clear local harm, but expect almost no change in aggregate.
@@ -321,7 +338,7 @@ the boundary, and it does not spill into the non-L1 tiles to the north (−0.1%)
 
 - **Associations, not causation.**
   - Tile results are spatially autocorrelated (handled with a block bootstrap).
-  - SM-term skill co-varies with topography and wetness.
+  - CYGNSS–model agreement co-varies with topography and wetness (own-tile version: ρ = 0.68 with altitude).
   - The monthly series has N = 36 with strong seasonality.
 - **Monitors.** All monitor obs are z-score scaled to the OL climatology. A change in model SM variance is therefore penalized by
   ASCAT/L3 and can be rewarded by Tb, whatever the truth.

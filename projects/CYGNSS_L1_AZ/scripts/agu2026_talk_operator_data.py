@@ -31,9 +31,33 @@ boxes = g["tile_boxes"](f["mapping"]); bt = np.array(sorted(boxes))
 step = 2                                                   # every second pixel is plenty for a slide
 frac = f["contrib_pix"] / f["H"]
 assert abs(np.nansum(frac) - 1) < 1e-6
+# Which of the 15 crop bins each pixel contributes most to (same kernel function as compute_waf_kernel; bins overlap)
+from cygnss_operator.operator_api import _bin_kernel
+cache, K = g["components"].cache, g["K"]
+best, bin_id, total = np.zeros(K.shape), np.full(K.shape, -1, dtype="i1"), np.zeros(K.shape)
+for n, (r, c) in enumerate((r, c) for r in range(g["crop"][0].start, g["crop"][0].stop) for c in range(g["crop"][1].start, g["crop"][1].stop)):
+    k = _bin_kernel(cache, cache.i_vec[r], cache.j_vec[c]); total += k
+    m = k > best; best[m] = k[m]; bin_id[m] = n
+assert np.allclose(total, K, rtol=1e-10, atol=0), "the 15 bin kernels do not add up to K"
+share = best[K > 0] / K[K > 0]
+print("15 bins sum to K; median share of a pixel's kernel from its main bin: %.0f%%" % (100 * np.median(share)))
+# pixel weights c_p sum to C_t in each tile, and sum_t C_t R_t = H
+cp, mp = f["coeff_pix"], f["mapping"]; okp = np.isfinite(cp)
+Ct = np.bincount(mp[okp], weights=cp[okp], minlength=f["C_t"].size)
+has = np.isfinite(f["C_t"])
+assert np.allclose(Ct[has], f["C_t"][has], rtol=1e-9) and np.all(Ct[~has] == 0)
+assert np.isclose(np.nansum(f["C_t"] * f["R_t"]), f["H"], rtol=1e-9)
+# F = fixed IGOT scattering factor (geometry, slope, small-scale loss) x tile vegetation; c_p = scale x K x F
+F = g["sigma_factor"] * g["paint"](f["A_t"], mp)
+kf, big = g["domain_scale"] * K[okp] * F[okp], cp[okp] > 1e-300      # below this, floats lose precision (subnormal)
+assert np.allclose(kf[big], cp[okp][big], rtol=1e-12, atol=0) and kf[~big].max() < 1e-299
+F_ref = np.nanpercentile(F[okp & (F > 0)], 99.5)
+print("c_p = K x F (times a constant), c_p sums to C_t, and sum C_t R_t = H")
 np.savez_compressed(
     out / "operator_panels.npz", ddm=g["components"].observed_ddm, crop=[g["crop"][0].start, g["crop"][0].stop, g["crop"][1].start, g["crop"][1].stop],
-    extent=g["dem_extent"], dem=g["dem"][::step, ::step], contrib=frac[::step, ::step].astype("f4"), sp=[meta["sp_lon"], meta["sp_lat"]],
+    extent=g["dem_extent"], dem=g["dem"][::step, ::step], contrib=frac[::step, ::step].astype("f4"),
+    coeff=(cp / np.nanmax(cp))[::step, ::step].astype("f4"), F=(F / F_ref)[::step, ::step].astype("f4"), R_t=f["R_t"], C_t=f["C_t"], sp=[meta["sp_lon"], meta["sp_lat"]],
+    bin_id=bin_id[::step, ::step], kernel=(K / K.max())[::step, ::step].astype("f4"),
     box_tile=bt, box=np.array([boxes[t] for t in bt]), support=idx, share=f["share_t"], dsfmc=f["tv"]["sfmc_response"],
     owner=int(idx[np.argmax(p["coefficient_weights"])]), y_db=p["observed_y_db"], h_db=10 * np.log10(f["H"]),
     time=str(meta["ddm_time"]), sc=int(meta["sc_num"]), inc=float(g["components"].incidence_angle_deg))
