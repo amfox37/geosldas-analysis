@@ -1,0 +1,36 @@
+domain tiles 909
+
+== before_asread: tile-windows by number of candidate obs (3 = 3 or more); unreachable rows 13, non-status1 valid rows 0, max per tile-window 2, obs exactly on window edge 207
+col_0       1   2     All
+row_0                    
+2020   214813  35  214848
+2021   191627  33  191660
+2022   179442  22  179464
+All    585882  90  585972
+
+== after_screen: tile-windows by number of candidate obs (3 = 3 or more); unreachable rows 9, non-status1 valid rows 0, max per tile-window 2, obs exactly on window edge 162
+col_0       1   2     All
+row_0                    
+2020   169311  20  169331
+2021   151059  21  151080
+2022   141860  15  141875
+All    462230  56  462286
+
+== current_staged: tile-windows by number of candidate obs (3 = 3 or more); unreachable rows 13, non-status1 valid rows 0, max per tile-window 2, obs exactly on window edge 207
+col_0       1   2     All
+row_0                    
+2020   213924  35  213959
+2021   191627  33  191660
+2022   179442  22  179464
+All    584993  90  585083
+before_asread reader-selected by year {2020: 214848, 2021: 191660, 2022: 179464} | with all support in domain {2020: 214641, 2021: 191488, 2022: 179330} total 585972 585459 | days 1095
+after_screen reader-selected by year {2020: 169331, 2021: 151080, 2022: 141875} | with all support in domain {2020: 169184, 2021: 150964, 2022: 141778} total 462286 461926 | days 1095
+current_staged reader-selected by year {2020: 213959, 2021: 191660, 2022: 179464} | with all support in domain {2020: 213755, 2021: 191488, 2022: 179330} total 585083 584573 | days 1095
+OLv8_M36_AZ_fixedop: run 470737, expected 585459, in run not expected 0, expected not in run 114722 (by year {2020: 42188, 2021: 32977, 2022: 39557}, July2020 1341)
+DA_L1_full_xc015_coh040216_fixedop: run 370533, expected 461926, in run not expected 0, expected not in run 91393 (by year {2020: 33721, 2021: 26180, 2022: 31492}, July2020 943)
+DA_L3_fixedop: run 469355, expected 585459, in run not expected 0, expected not in run 116104 (by year {2020: 42798, 2021: 33464, 2022: 39842}, July2020 1401)
+DA_SMAP_fixedop: run 469656, expected 585459, in run not expected 0, expected not in run 115803 (by year {2020: 42595, 2021: 33380, 2022: 39828}, July2020 1401)
+L3 not SMAP 532 SMAP not L3 833
+L3 not OL 313 OL not L3 1695 SMAP not OL 969 OL not SMAP 2050
+OL not L3 by month {'01': 217, '02': 154, '03': 219, '04': 148, '05': 112, '06': 107, '07': 112, '08': 103, '09': 72, '10': 124, '11': 121, '12': 206}
+SMAP not L3 by month {'01': 107, '02': 133, '03': 162, '04': 88, '05': 18, '10': 31, '11': 144, '12': 150}

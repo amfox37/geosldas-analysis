@@ -1,0 +1,26 @@
+OLv8_M36_AZ_fixedop: reader-selected 585972 | footprint leaves domain 513 | no valid scaling clim 0 | other (model screen) 114722 | in output 470737 | check 470737 (removed-but-present: 0)
+     selected {2020: 214848, 2021: 191660, 2022: 179464}
+     outside {2020: 207, 2021: 172, 2022: 134}
+     noclim {}
+     screen {2020: 42188, 2021: 32977, 2022: 39557}
+     output {2020: 172453, 2021: 158511, 2022: 139773}
+DA_L3_fixedop: reader-selected 585972 | footprint leaves domain 513 | no valid scaling clim 15464 | other (model screen) 100640 | in output 469355 | check 469355 (removed-but-present: 0)
+     selected {2020: 214848, 2021: 191660, 2022: 179464}
+     outside {2020: 207, 2021: 172, 2022: 134}
+     noclim {2020: 6375, 2021: 4601, 2022: 4488}
+     screen {2020: 36423, 2021: 28863, 2022: 35354}
+     output {2020: 171843, 2021: 158024, 2022: 139488}
+DA_SMAP_fixedop: reader-selected 585972 | footprint leaves domain 513 | no valid scaling clim 15464 | other (model screen) 100339 | in output 469656 | check 469656 (removed-but-present: 0)
+     selected {2020: 214848, 2021: 191660, 2022: 179464}
+     outside {2020: 207, 2021: 172, 2022: 134}
+     noclim {2020: 6375, 2021: 4601, 2022: 4488}
+     screen {2020: 36220, 2021: 28779, 2022: 35340}
+     output {2020: 172046, 2021: 158108, 2022: 139502}
+DA_L1_full_xc015_coh040216_fixedop: reader-selected 462286 | footprint leaves domain 360 | no valid scaling clim 15323 | other (model screen) 76070 | in output 370533 | check 370533 (removed-but-present: 0)
+     selected {2020: 169331, 2021: 151080, 2022: 141875}
+     outside {2020: 147, 2021: 116, 2022: 97}
+     noclim {2020: 6207, 2021: 4567, 2022: 4549}
+     screen {2020: 27514, 2021: 21613, 2022: 26943}
+     output {2020: 135463, 2021: 124784, 2022: 110286}
+in OL not in DA_L3: 1695 | of those without valid clim: 1583 | other: 112
+in DA_L3 not in OL: 313

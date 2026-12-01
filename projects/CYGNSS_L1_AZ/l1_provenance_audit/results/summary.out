@@ -1,0 +1,77 @@
+--- days 1096 pregate 31
+dem_source {'copernicus': 1096}
+dem_cache {'persistent': 1096}
+veg_mode {'tile-opacity-sp': 1096}
+vegopacity {'/discover/nobackup/projects/land_da/CYGNSS_operator/artifacts/data/geosldas/M36/vegopacity.bin': 1096}
+l1_ver {'v3.2': 1096}
+coh_attr {'keep 0.4 <= coherency_ratio <= 2.16 (NaN dropped)': 1096}
+tar_merged_md5_match {True: 1065, nan: 31}
+csv_matches_file {True: 1065, nan: 31}
+coh_exact_keepset {True: 1096}
+coh_created_same {True: 1096}
+dup_tile_window {0.0: 1065, nan: 31}
+coh_csv_vs_parquet_disagree {0.0: 1065, nan: 31}
+n_run_config_in_tar {0: 339, 8: 317, 7: 152, 14: 46, 12: 42, 13: 39, 15: 39, 6: 27, 10: 22, 9: 22, 11: 22, 16: 20}
+bad gate totals {'bad_qf2_2048': 0.0, 'bad_land_conf': 0.0, 'bad_snr': 0.0, 'bad_gain': 0.0, 'bad_inc': 0.0, 'bad_pekel_pct': 0.0, 'bad_pekel_flag': 0.0, 'bad_sp_in_ddm': 0.0, 'bad_crop': 0.0} score maxdiff 3.5527136788005016e-14
+ok+failed!=requested 0 rows!=requested 0 ok!=status1 0
+csv_rows!=rows 0
+              candidates  requested      ok  failed  coh_rows  coh_status1  drop_nan  drop_nan_status1  drop_low  drop_high
+year pregate                                                                                                               
+2020 False     1651792.0     197822  196871     951    157296       156703         2                 2     22360      18164
+     True            0.0      18135   17718     417     12591        12419      2456              2258      1655       1433
+2021 False     1577353.0     193039  191998    1041    152020       151338         4                 4     23707      17308
+2022 False     1409014.0     180076  179488     588    142267       141891         2                 2     21527      16280
+      requested      ok  failed  coh_rows  coh_status1  drop_nan  drop_low  drop_high
+year                                                                                 
+2020     215957  214589    1368    169887       169122      2458     24015      19597
+2021     193039  191998    1041    152020       151338         4     23707      17308
+2022     180076  179488     588    142267       141891         2     21527      16280
+max requested 900 169 days with ok>0 1095 1095
+created range by pregate                                       min                               max
+pregate                                                                    
+False    2026-07-04T15:49:26.592906+00:00  2026-07-30T16:02:33.958955+00:00
+True     2026-06-27T19:51:20.677032+00:00  2026-06-28T04:33:08.027249+00:00
+coh source ok True
+--- run_config distinct (excluding cygnss section)
+7781 files; 819 chunk-days; 788 distinct days
+configs belonging to used files: 7026 days 757 {'2020': 3274, '2021': 522, '2022': 3230} distinct 1
+used days with config by month {'202001': 31, '202002': 29, '202003': 31, '202004': 30, '202005': 31, '202006': 30, '202008': 31, '202009': 30, '202010': 31, '202011': 30, '202012': 31, '202111': 26, '202112': 31, '202201': 31, '202202': 28, '202203': 31, '202204': 30, '202205': 31, '202206': 30, '202207': 31, '202208': 31, '202209': 30, '202210': 31, '202211': 30, '202212': 31}
+--- manifests 172 Counter({(900, 4, 'arizona', 200.0, 'copernicus'): 162, (300, 4, 'arizona', 200.0, 'copernicus'): 8, (2, None, 'arizona', 200.0, None): 1, (5, 4, 'arizona', 200.0, 'copernicus'): 1})
+used days with manifest listing them 1060
+--- log match: n logs per file {1: 1089, 2: 7}
+pregate  caps  cap_line  region                 
+False    900   900.0     arizona buffer_km=200.0    1065
+True     900   900.0     arizona buffer_km=200.0      31
+    date                             logs  sel  cand_log
+20200701 cygnss_m36_best_obs_56808741.log  677   12547.0
+20200702 cygnss_m36_best_obs_56808741.log  737   12833.0
+20200703 cygnss_m36_best_obs_56808741.log  818   14843.0
+20200704 cygnss_m36_best_obs_56808741.log  761   15504.0
+20200705 cygnss_m36_best_obs_56808741.log  772   14519.0
+20200706 cygnss_m36_best_obs_56808741.log  705   13568.0
+20200707 cygnss_m36_best_obs_56808741.log  714   13406.0
+20200708 cygnss_m36_best_obs_56808743.log  748   13979.0
+20200709 cygnss_m36_best_obs_56808743.log  767   14118.0
+20200710 cygnss_m36_best_obs_56808743.log  687   13624.0
+20200711 cygnss_m36_best_obs_56808743.log  547   12165.0
+20200712 cygnss_m36_best_obs_56808743.log  534    9859.0
+20200713 cygnss_m36_best_obs_56808743.log  572    9184.0
+20200714 cygnss_m36_best_obs_56808743.log  419    8018.0
+20200715 cygnss_m36_best_obs_56808745.log  426    5990.0
+20200716 cygnss_m36_best_obs_56808745.log  462    6052.0
+20200717 cygnss_m36_best_obs_56808745.log  531    7591.0
+20200718 cygnss_m36_best_obs_56808745.log  528    9036.0
+20200719 cygnss_m36_best_obs_56808745.log  506   10096.0
+20200720 cygnss_m36_best_obs_56808745.log  451   10513.0
+20200721 cygnss_m36_best_obs_56808745.log  496   10205.0
+20200722 cygnss_m36_best_obs_56808747.log  519   10569.0
+20200723 cygnss_m36_best_obs_56808747.log  609   10876.0
+20200724 cygnss_m36_best_obs_56808747.log  680   11695.0
+20200725 cygnss_m36_best_obs_56808747.log  639   11836.0
+20200726 cygnss_m36_best_obs_56808747.log  488    9307.0
+20200727 cygnss_m36_best_obs_56808747.log  389    6770.0
+20200728 cygnss_m36_best_obs_56808747.log  305    4979.0
+20200729 cygnss_m36_best_obs_56808749.log  430    4797.0
+20200730 cygnss_m36_best_obs_56808749.log  593    8594.0
+20200731 cygnss_m36_best_obs_56808749.log  625   12357.0
+unmatched []

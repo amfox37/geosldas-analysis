@@ -1,0 +1,15 @@
+qc tar 2020 79
+qc tar 2021 110
+empty QC CSV (zero pass rows): 2022-03-14 cyg08
+empty QC CSV (zero pass rows): 2022-03-15 cyg08
+qc tar 2022 142
+20200115: QC-pass region obs in day windows 7760; tile-windows before cap 826; after cap 826; saved 826; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 0
+20200308: QC-pass region obs in day windows 8327; tile-windows before cap 916; after cap 900; saved 900; identical set True (only-recomputed 0, only-saved 0); removed by cap 16; QC CSVs missing 0
+20200315: QC-pass region obs in day windows 7807; tile-windows before cap 859; after cap 859; saved 859; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 0
+20200314: QC-pass region obs in day windows 9703; tile-windows before cap 922; after cap 900; saved 900; identical set True (only-recomputed 0, only-saved 0); removed by cap 22; QC CSVs missing 0
+20200313: QC-pass region obs in day windows 9319; tile-windows before cap 904; after cap 900; saved 900; identical set True (only-recomputed 0, only-saved 0); removed by cap 4; QC CSVs missing 0
+20200915: QC-pass region obs in day windows 3755; tile-windows before cap 438; after cap 438; saved 438; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 1
+20210315: QC-pass region obs in day windows 3984; tile-windows before cap 489; after cap 489; saved 489; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 0
+20210915: QC-pass region obs in day windows 3533; tile-windows before cap 448; after cap 448; saved 448; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 1
+20220315: QC-pass region obs in day windows 3262; tile-windows before cap 433; after cap 433; saved 433; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 0
+20220915: QC-pass region obs in day windows 5776; tile-windows before cap 641; after cap 641; saved 641; identical set True (only-recomputed 0, only-saved 0); removed by cap 0; QC CSVs missing 0

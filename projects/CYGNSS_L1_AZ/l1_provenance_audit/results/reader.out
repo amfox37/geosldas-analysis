@@ -1,0 +1,69 @@
+domain tiles 909
+
+== before_asread: tile-windows by number of candidate obs (3 = 3 or more); unreachable rows 6, non-status1 valid rows 0, max per tile-window 2, obs exactly on window edge 43
+col_0       1   2     All
+row_0                    
+2020   214848  18  214866
+2021   191667  15  191682
+2022   179456  16  179472
+All    585971  49  586020
+
+== after_screen: tile-windows by number of candidate obs (3 = 3 or more); unreachable rows 5, non-status1 valid rows 0, max per tile-window 2, obs exactly on window edge 28
+col_0       1   2     All
+row_0                    
+2020   169336   8  169344
+2021   151081  11  151092
+2022   141871  10  141881
+All    462288  29  462317
+
+== current_staged: tile-windows by number of candidate obs (3 = 3 or more); unreachable rows 6, non-status1 valid rows 0, max per tile-window 2, obs exactly on window edge 42
+col_0       1   2     All
+row_0                    
+2020   213961  17  213978
+2021   191667  15  191682
+2022   179456  16  179472
+All    585084  48  585132
+
+== OLv8_M36_AZ_fixedop: L1 obs in ObsFcstAna 470737
+           n  days
+year              
+2020  172453   366
+2021  158511   364
+2022  139773   365
+ July 2020: 16648
+ assim_flag {0: 470737}
+ vs reader(before_asread): in run not in files 18 (July 3); reader-selected not in run 115301 (July 1369); reader total 586020
+ vs reader(current_staged): in run not in files 2045 (July 2030); reader-selected not in run 116440 (July 2508); reader total 585132
+ OL value check: matched 470719 max |obs - observed_y_db| 1.8877825169738571e-06
+
+== DA_L1_full_xc015_coh040216_fixedop: L1 obs in ObsFcstAna 370533
+           n  days
+year              
+2020  135463   366
+2021  124784   364
+2022  110286   365
+ July 2020: 11709
+ assim_flag {1: 370533}
+ vs reader(after_screen): in run not in files 17 (July 2); reader-selected not in run 91801 (July 959); reader total 462317
+
+== DA_L3_fixedop: L1 obs in ObsFcstAna 469355
+           n  days
+year              
+2020  171843   366
+2021  158024   364
+2022  139488   365
+ July 2020: 16588
+ assim_flag {0: 469355}
+ vs reader(before_asread): in run not in files 18 (July 3); reader-selected not in run 116683 (July 1429); reader total 586020
+ vs reader(current_staged): in run not in files 2012 (July 1997); reader-selected not in run 117789 (July 2535); reader total 585132
+
+== DA_SMAP_fixedop: L1 obs in ObsFcstAna 469656
+           n  days
+year              
+2020  172046   366
+2021  158108   364
+2022  139502   365
+ July 2020: 16588
+ assim_flag {0: 469656}
+ vs reader(before_asread): in run not in files 18 (July 3); reader-selected not in run 116382 (July 1429); reader total 586020
+ vs reader(current_staged): in run not in files 2012 (July 1997); reader-selected not in run 117488 (July 2535); reader total 585132
