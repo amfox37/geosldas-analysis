@@ -275,7 +275,7 @@ def fig_igot():
         d = 0.09 if down else -0.09
         ax.plot([x0, x0, x1, x1], [yb + d, yb, yb, yb + d], color=col, lw=2.2, solid_joinstyle="miter")
         ax.text((x0 + x1) / 2, yb - 0.18 if down else yb + 0.16, text, ha="center", va="center", fontsize=16, color=col, fontweight="bold")
-    bracket(pos[1][0], pos[5][1], 4.03, "σ$_0$ : IGOT scattering", INK, down=False)
+    bracket(pos[1][0], pos[5][1], 4.03, "σ$_0$ : surface scattering", INK, down=False)
     bracket(pos[1][0], pos[4][1], 2.74, "F : fixed part of the scattering", TERM["F"])
     bracket(pos[0][0], pos[4][1], 2.30, "c$_p$ = K × F : pixel weight, fixed for each observation", TERM["c"])
     ax.text(sum(pos[5]) / 2, 2.60, "one per tile;\nchanges with model", ha="center", va="center", fontsize=14, color=TERM["R"], linespacing=1.15)
@@ -583,7 +583,7 @@ SLIDES = [
     ("IGOT predicts the reflection from terrain, roughness and soil", "0:45", "slide04_igot",
      ["IGOT adds up scattered power from ~30 m pixels (geometric optics)", "Only soil reflectivity depends on the model's soil moisture"]),
     ("The same terms for one real observation", "0:40", "slide05_operator",
-     ["K: delay makes rings and Doppler makes strips; terrain distorts both",
+     ["K: delay makes rings and Doppler makes strips; terrain distorts the rings",
       "K × F = c$_p$, summed by tile to give C$_t$: once per observation (12.4 s)",
       "C$_t$ × R$_t$, summed over tiles, gives H(x): 0.035 ms per ensemble member"]),
     ("One open loop, three assimilation experiments", "0:50", "slide06_domain",
