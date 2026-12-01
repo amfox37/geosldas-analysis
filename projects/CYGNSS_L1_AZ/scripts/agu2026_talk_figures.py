@@ -544,7 +544,7 @@ def fig_where():
     ax.text(-0.5, -3.55, "lower = better", fontsize=14, color=GREY, va="bottom")
     save(fig, "slide10_where_l1_helps")
 
-# ---------------------------------------------------------------- slide 11: room to improve
+# ---------------------------------------------------------------- backup slide (was slide 11): room to improve
 def fig_improve():
     W, H = 12.0, 3.5
     sm, geom = area.op_sd_smterm.median(), area.op_sd_geom.median()
@@ -598,18 +598,18 @@ SLIDES = [
     ("L1 helps where CYGNSS tracks the model's soil moisture", "1:00", "slide10_where_l1_helps",
      ["High agreement: L1 beats L3 on SMAP Tb. Low agreement: L3 beats L1",
       "An association, not proof of cause: agreement is also higher at higher elevations"]),
-    ("This is a first version, with clear room to improve", "0:55", "slide11_room_to_improve",
-     ["IGOT uses one roughness everywhere (0.4° slope spread, 1 cm height)",
-      "Assimilation: raise the error where the signal is weak; allow for along-track correlation",
-      "Next: vary both roughness values and see whether H matches CYGNSS better"]),
-    ("Conclusions", "0:35", None,
+    ("Conclusions and outlook", "1:00", None,
      ["Assimilating CYGNSS reflections directly is practical",
       "Hypothesis partly supported: L1 improves the root zone,\nbut L3 does better against satellite soil moisture",
-      "L1 helps where CYGNSS tracks the model's soil moisture:\ncould a better operator and IGOT make it useful in more places?",
-      "Work in progress. Next: IGOT tests, then wetting and drying events,\nfootprint variability and other regions"]),
+      "L1 helps where CYGNSS tracks the model's soil moisture",
+      "The soil moisture signal is small (~1 dB; assumed error 2.75 dB),\nso we need to reduce the noise and weight observations better",
+      "Next: test IGOT's roughness, let the observation error vary,\nand try regions where soil moisture changes more"]),
+    ("Backup: signal size and residual errors", "backup", "slide11_room_to_improve",
+     ["IGOT uses one roughness everywhere (0.4° slope spread, 1 cm height)",
+      "Residual O−F still depends on signal-to-noise, incidence angle and spacecraft"]),
 ]
-total = sum(int(t.split(":")[0]) * 60 + int(t.split(":")[1]) for _, t, _, _ in SLIDES)
-assert total == 480, total
+total = sum(int(t.split(":")[0]) * 60 + int(t.split(":")[1]) for _, t, _, _ in SLIDES if t != "backup")
+assert total == 450, total      # 7:30, leaving 30 s spare in the 8 min
 
 too_wide = []
 with PdfPages(OUT / "mockup.pdf") as pdf:
@@ -624,9 +624,10 @@ with PdfPages(OUT / "mockup.pdf") as pdf:
             bg.text(0.5, 6.95, title, fontsize=28, fontweight="bold", va="center")
             bg.plot([0.5, 12.83], [6.5, 6.5], color="0.8", lw=1.5)
             if name is None:
-                y = 5.7
+                y = 5.95
                 for b in bullets:
-                    bg.text(0.7, y, "•  " + b.replace("\n", "\n    "), fontsize=23, va="top", linespacing=1.3); y -= 1.2
+                    bg.text(0.7, y, "•", fontsize=23, va="top"); bg.text(1.05, y, b, fontsize=23, va="top", linespacing=1.25)
+                    y -= 0.41 * (b.count("\n") + 1) + 0.37
             else:
                 w, h = SIZES[name]
                 side = name == "slide06_domain"
@@ -654,4 +655,4 @@ assert not too_wide, "text off slide (slide, right edge, bottom edge in inches):
 enlarge_pdf(OUT / "mockup.pdf", SLIDE)
 pd.DataFrame([(k, round(w * SCALE, 2), round(h * SCALE, 2)) for k, (w, h) in sorted(SIZES.items())],
              columns=["figure", "width_in", "height_in"]).to_csv(OUT / "figure_sizes.csv", index=False)
-print("mockup.pdf:", len(SLIDES), "slides,", total // 60, "min")
+print(f"mockup.pdf: {len(SLIDES)} slides including backup, {total // 60}:{total % 60:02d}")
