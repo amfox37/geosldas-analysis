@@ -1,8 +1,9 @@
 """Figures and slide mockup for the AGU 2026 talk "Reflections versus Retrievals" (10 min including questions).
 
-Figures are made at their final size for a 13.33 x 7.5 in slide (insert at 100%), as PNG (300 dpi) and PDF, in
-output/agu2026_talk/v3/. mockup.pdf shows every slide with its figure at real size. Numbers are recomputed from local
-products and checked against the project reports. operator_panels.npz comes from agu2026_talk_operator_data.py.
+Made for a 20 x 11.25 in slide: insert every figure at 100%. The layout code works at 13.33 x 7.5 in (same 16:9 shape), and
+every file is saved SCALE = 1.5 times larger, so 18 pt in the code is 27 pt on the slide. PNG (300 dpi) and PDF files and
+mockup.pdf go in output/agu2026_talk/v4/, with final sizes in figure_sizes.csv. Numbers are recomputed from local products
+and checked against the project reports. operator_panels.npz comes from agu2026_talk_operator_data.py.
 Usage: /Users/amfox/mamba/envs/regrid/bin/python scripts/agu2026_talk_figures.py
 """
 import warnings
@@ -15,12 +16,14 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.collections import PolyCollection
 from matplotlib.patches import FancyBboxPatch, Rectangle
 import cartopy.crs as ccrs, cartopy.feature as cfeature
+import fitz                                   # PyMuPDF, to enlarge the PDFs as vectors
+from PIL import Image
 from scipy.io import loadmat
 
 warnings.filterwarnings("ignore", message="Mean of empty slice")
 PROJ = Path(__file__).resolve().parents[1]
 DATA = PROJ / "output" / "agu2026_talk"
-OUT = DATA / "v3"; OUT.mkdir(parents=True, exist_ok=True)
+OUT = DATA / "v4"; OUT.mkdir(parents=True, exist_ok=True)
 STATS = PROJ / "output" / "cygl1_fixedop_2020_2022_stats"
 ISMN = PROJ / "output" / "ismn_fixedop_20200101_20221231"
 BD = PROJ / "output" / "benefit_drivers"
@@ -33,7 +36,8 @@ plt.rcParams.update({"font.family": "Arial", "font.size": 18, "axes.titlesize": 
                      "ytick.labelsize": 16, "legend.fontsize": 16, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.linewidth": 1.2, "pdf.fonttype": 42, "mathtext.fontset": "custom", "mathtext.rm": "Arial",
                      "mathtext.it": "Arial:italic", "mathtext.bf": "Arial:bold"})
-SIZES = {}
+SIZES = {}                                      # layout sizes; multiply by SCALE for the size on the slide
+SLIDE, SCALE = (20.0, 11.25), 1.5
 
 def save(fig, name):
     fig.canvas.draw()
@@ -42,10 +46,25 @@ def save(fig, name):
         if t.get_visible() and t.get_text().strip():
             b = t.get_window_extent()
             assert b.x0 > -2 and b.y0 > -2 and b.x1 < W + 2 and b.y1 < H + 2, (name, "text outside figure", t.get_text())
-    for ext in ("png", "pdf"):
-        fig.savefig(OUT / f"{name}.{ext}", dpi=300, facecolor="white")
-    SIZES[name] = tuple(fig.get_size_inches()); plt.close(fig)
-    print("wrote", name, SIZES[name])
+    w, h = fig.get_size_inches(); final = (w * SCALE, h * SCALE)
+    png, pdf = OUT / f"{name}.png", OUT / f"{name}.pdf"
+    fig.savefig(png, dpi=300 * SCALE, facecolor="white", pil_kwargs={"dpi": (300, 300)})       # more pixels, still tagged 300 dpi
+    fig.savefig(pdf, dpi=300 * SCALE, facecolor="white"); enlarge_pdf(pdf, final)
+    with Image.open(png) as im:
+        assert all(abs(px / d - f) < 0.01 for px, d, f in zip(im.size, im.info["dpi"], final)), (name, im.size, im.info["dpi"], final)
+    SIZES[name] = (w, h); plt.close(fig)
+    print("wrote", name, "%.2f x %.2f in on the slide" % final)
+
+def enlarge_pdf(path, size_in):
+    """Put each page on a page of size_in (inches), keeping vectors and text."""
+    with fitz.open(path) as src, fitz.open() as out:
+        for k in range(len(src)):
+            page = out.new_page(width=size_in[0] * 72, height=size_in[1] * 72)
+            page.show_pdf_page(page.rect, src, k)
+        data = out.tobytes(garbage=4, deflate=True)
+    path.write_bytes(data)
+    with fitz.open(path) as chk:
+        assert all(abs(p.rect.width / 72 - size_in[0]) < 0.01 and abs(p.rect.height / 72 - size_in[1]) < 0.01 for p in chk), path
 
 def close(a, b, tol, what):
     assert abs(a - b) <= tol, f"{what}: {a} vs report {b}"
@@ -379,8 +398,8 @@ def fig_selection():
     W, H = 6.2, 3.65
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
     ax.text(0.05, 3.45, "Choosing the Level-1 observations", fontsize=18, fontweight="bold", color=C["L1"], va="center")
-    steps = [("1. Quality checks", "Valid land, <1% water within 5 km,\nSNR > 2 dB, incidence < 65°, ...", None),
-             ("2. Best one per tile, every 3 h", "Fewest quality flags, then a score\n(SNR, gain, incidence angle, ...)", n["L3"]),
+    steps = [("1. Quality checks", "Including valid land, <1% water within\n5 km, SNR > 2 dB, incidence < 65°", None),
+             ("2. Best one per tile, every 3 h", "Fewest quality flags, then best score\n(mostly SNR, gain and incidence)", n["L3"]),
              ("3. Coherency ratio 0.40–2.16", "Both tails have larger errors;\n79% of observations kept", n["L1"])]
     assert round(100 * n["L1"] / n["L3"]) == 79
     for k, (head, body, count) in enumerate(steps):
@@ -477,24 +496,24 @@ def fig_sat():
 def fig_where():
     W, H = 12.7, 5.0
     fig = plt.figure(figsize=(W, H)); top = fig.add_axes([0, 0, 1, 1]); top.set_xlim(0, W); top.set_ylim(0, H); top.axis("off")
-    y = 4.58
+    y = 4.76
     def chip(x, w, text, col, face="white"):
-        top.add_patch(FancyBboxPatch((x, y - 0.27), w, 0.54, boxstyle="round,pad=0,rounding_size=0.1", fc=face, ec=col, lw=2.5))
+        top.add_patch(FancyBboxPatch((x, y - 0.20), w, 0.40, boxstyle="round,pad=0,rounding_size=0.1", fc=face, ec=col, lw=2.5))
         top.text(x + w / 2, y, text, ha="center", va="center", fontsize=16)
     top.text(0.1, y, "In each tile:", fontsize=16, fontweight="bold", va="center")
-    chip(1.55, 2.75, "CYGNSS reflectivity", C["L1"]); top.text(4.55, y, "vs", fontsize=16, ha="center", va="center")
-    chip(4.80, 3.75, "open-loop surface moisture", GREY)
-    top.annotate("", xy=(9.15, y), xytext=(8.65, y), arrowprops=dict(arrowstyle="-|>", lw=2.5, color=INK, mutation_scale=20))
-    chip(9.25, 3.35, "rank correlation = agreement", INK, "#f2f2f2")
+    chip(1.50, 2.25, "CYGNSS reflectivity", C["L1"]); top.text(4.00, y, "vs", fontsize=16, ha="center", va="center")
+    chip(4.25, 2.95, "open-loop surface moisture", GREY)
+    top.annotate("", xy=(7.90, y), xytext=(7.32, y), arrowprops=dict(arrowstyle="-|>", lw=2.5, color=INK, mutation_scale=20))
+    chip(8.02, 3.10, "rank correlation = agreement", INK, "#f2f2f2")
     for x, val, cmap, lim, title, ticks, lab in (
             (0.008, area[AGREE], "PuOr_r", 0.6, "Agreement", [-0.6, 0, 0.6], "rank correlation, 2020–2022"),
-            (0.318, area.smap_L1 - area.smap_L3, "RdBu_r", 6, "SMAP Tb change: L1 − L3", [-6, 0, 6], "points (blue: L1 better)")):
-        ax = base_map(fig, [x, 0.195, 0.295, 0.625])
+            (0.324, area.smap_L1 - area.smap_L3, "RdBu_r", 6, "SMAP Tb change: L1 − L3", [-6, 0, 6], "points (blue: L1 better)")):
+        ax = base_map(fig, [x, 0.195, 0.305, 0.645])
         pc = fill(ax, area.com_lon, area.com_lat, val, cmap=cmap, norm=matplotlib.colors.Normalize(-lim, lim))
         ax.set_title(title, fontsize=17, fontweight="bold", pad=6)
-        cb = fig.colorbar(pc, cax=fig.add_axes([x + 0.04, 0.14, 0.215, 0.03]), orientation="horizontal", extend="both", ticks=ticks)
+        cb = fig.colorbar(pc, cax=fig.add_axes([x + 0.045, 0.14, 0.215, 0.03]), orientation="horizontal", extend="both", ticks=ticks)
         cb.ax.tick_params(labelsize=14); cb.set_label(lab, fontsize=15, labelpad=1)
-    ax = fig.add_axes([0.705, 0.195, 0.285, 0.625])
+    ax = fig.add_axes([0.71, 0.195, 0.28, 0.645])
     for arm, dx in (("L1", -0.2), ("L3", 0.2)):
         m, lo, hi = (np.array([TER[k, arm][j] for k in range(3)]) for j in range(3))
         ax.bar(np.arange(3) + dx, m, 0.36, color=C[arm], label=f"{arm} DA", zorder=2)
@@ -539,7 +558,7 @@ SLIDES = [
     ("CYGNSS soil moisture retrievals already improve GEOS", "0:30", "slide02_published_l3",
      ["Level-3 assimilation, 2018–2024: 22% lower error variance and R² up 0.036, on average",
       "R² improves over about three-quarters of the area (tested with SMOS and ASCAT, not assimilated)",
-      "Fox, Reichle and Liu (2026), J. Hydrometeorology, in press"]),
+      "Fox, Reichle and Liu (2026), J. Hydrometeorology, doi:10.1175/JHM-D-26-0035.1"]),
     ("Can we go further and assimilate the reflections?", "0:30", "slide03_l1_vs_l3_paths",
      ["Hypothesis: Level-1 keeps information that the retrieval loses", "An operator could also carry over to other GNSS-R missions"]),
     ("IGOT predicts the reflection from terrain, roughness and soil", "0:45", "slide04_igot",
@@ -578,7 +597,7 @@ assert total == 480, total
 too_wide = []
 with PdfPages(OUT / "mockup.pdf") as pdf:
     for n, (title, t, name, bullets) in enumerate(SLIDES, 1):
-        fig = plt.figure(figsize=(13.33, 7.5)); bg = fig.add_axes([0, 0, 1, 1]); bg.set_xlim(0, 13.33); bg.set_ylim(0, 7.5); bg.axis("off")
+        fig = plt.figure(figsize=(SLIDE[0] / SCALE, SLIDE[1] / SCALE)); bg = fig.add_axes([0, 0, 1, 1]); bg.set_xlim(0, 13.33); bg.set_ylim(0, 7.5); bg.axis("off")
         bg.text(12.95, 0.22, f"{n}  |  {t}", ha="right", fontsize=13, color=GREY)
         if n == 1:
             bg.text(6.67, 4.7, title, ha="center", va="center", fontsize=31, fontweight="bold", linespacing=1.3)
@@ -613,6 +632,9 @@ with PdfPages(OUT / "mockup.pdf") as pdf:
             limit = 13.33 - 0.3 - SIZES["slide06_domain"][0] - 0.1 if name == "slide06_domain" and txt.get_position()[0] < 1 and txt.get_position()[1] < 6.2 else 13.2
             if e.x1 > limit * fig.dpi or e.x0 < 0 or e.y0 < 0:
                 too_wide.append((n, round(e.x1 / fig.dpi, 1), round(e.y0 / fig.dpi, 2), txt.get_text()))
-        pdf.savefig(fig, dpi=150); fig.savefig(OUT / f"mockup_{n:02d}.png", dpi=75); plt.close(fig)
+        pdf.savefig(fig, dpi=150 * SCALE); fig.savefig(OUT / f"mockup_{n:02d}.png", dpi=75); plt.close(fig)
 assert not too_wide, "text off slide (slide, right edge, bottom edge in inches):\n" + "\n".join(map(str, too_wide))
+enlarge_pdf(OUT / "mockup.pdf", SLIDE)
+pd.DataFrame([(k, round(w * SCALE, 2), round(h * SCALE, 2)) for k, (w, h) in sorted(SIZES.items())],
+             columns=["figure", "width_in", "height_in"]).to_csv(OUT / "figure_sizes.csv", index=False)
 print("mockup.pdf:", len(SLIDES), "slides,", total // 60, "min")
