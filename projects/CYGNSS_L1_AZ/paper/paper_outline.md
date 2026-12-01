@@ -42,8 +42,8 @@ tile-coefficient operator*
   - Formula: `C_t = s Σ_{p∈t} K_p σ_p A_t`, where
     - `K_p` is the WAF/area kernel,
     - `σ_p = σ₀,base / R_base` is the fixed IGOT pixel factor (terrain, roughness, geometry). IGOT sums scattered power (geometric-optics limit of
-      Kirchhoff scattering) and has no separate coherent term. Roughness values found locally are σ_L = 0.4° and σ_S = 1 cm, the same everywhere
-      (**to be confirmed** for the production run, see [TODO.md](TODO.md)),
+      Kirchhoff scattering) and has no separate coherent term. The run used σ_L = 0.4° and σ_S = 1 cm, the same everywhere
+      (recorded for 757 of 1,096 days and inferred for the rest; see the [audit](../l1_provenance_audit/REPORT.md)). Whether they suit this region is untested,
     - `A_t = exp(−τ_t · 2 sec θ)` is the vegetation attenuation from the GEOSldas tile opacity,
     - `s` is the reflectivity-domain scale.
   - `R_t(x)` is the tile LR reflectivity from SFMC, clay, porosity and incidence angle.
@@ -79,19 +79,33 @@ Fortran–Python mean absolute differences are approximately 0.6–1.9% of 2.75 
 ## 3. Observations and processing
 
 - **Data.** CYGNSS L1 v3.2 land DDMs, 2020–2022.
-- **Base QC:** `quality_flags_2`, `sp_land_valid`, `sp_land_confidence ≥ 2`, and the water and terrain masks.
+- **Base QC:** land-quality bit of `quality_flags_2` clear, `sp_land_valid`, `sp_land_confidence ≥ 2`, SNR > 2 dB, receiver gain > 1, incidence < 65°,
+  surface water < 1% within 5 km and water flag clear, specular point inside the DDM, and a usable 3×5 crop.
+  - Outside July 2020, the [audit](../l1_provenance_audit/REPORT.md) found no violations among the selected obs for the checks it could test. `sp_land_valid` and
+    the full 3×5 crop are supported by the code only.
+  - **July 2020 differs:** all four runs used files made before the water and specular-point-in-DDM checks. The coherency screen removed every obs
+    with no match in the current QC records (about 2,000 in each of the other runs), so the L1 run assimilated none of them. They were not
+    replaced by the next-best obs. State this in the paper; its effect is untested.
 - **Preprocessing (Fig. 3):**
   - done offline, over Arizona + 200 km;
   - one coefficient set per observation;
-  - selection per M36 owner tile and 3-h window (reader selection is nearest to the owner tile centre; verify agreement with preprocessing);
+  - selection per M36 owner tile and 3-h window: no flags set, then fewest flags, then a quality score (SNR 30%, gain 25%, incidence 20%, other 25%).
+    The scores were reproduced on 1,065 days and the full ranking on a 10-day sample;
+  - the reader then keeps the obs nearest the tile centre, but has two to choose from in only 56 of 462,286 tile-windows after the coherency screen;
+  - a limit of 900 obs per day removed 42 tile-windows (2020-03-08, 03-13 and 03-14). 2,997 of 589,072 chosen obs (0.5%) failed processing and
+    were not replaced. 2021-03-24 has no usable obs;
   - one NetCDF product per day.
+- **Number of obs (model domain, per day, 1,095 days with data):** about 535 reader picks before the coherency screen, 420 after it and 338 assimilated (370,533 in total).
+  Of the 91,753 lost in GEOSldas, 15,323 have no valid scaling climatology, 360 have footprints outside the domain, and the remaining 76,070 are attributed
+  to the model-based screen (precipitation, snow or near-freezing temperature). That attribution comes from the code, not a record for each obs.
 - **Coverage (Fig. 1).**
-  - 574 of the 909 domain tiles have L1 obs. The "L1 area" is the 552 tiles with ≥ 100 obs.
+  - 574 of the 909 domain tiles have L1 obs. The "L1 area" is the 552 tiles with ≥ 100 *unscreened* monitored obs. Assimilated obs cover 563 tiles;
+    in the L1 area the median is 608 per tile and the minimum is 6, so do not say that every tile assimilated ≥ 100.
   - The limits are the preprocessing region (it ends at ~106.8° W) and the CYGNSS orbit (south of ~37.9° N).
 - **Coherency screen (Fig. 4).**
   - Both tails of the coherency ratio (< 0.40 and > 2.16) have 2–3× the error variance and the weakest shared soil-moisture signal.
   - The high tail has positive observation-space innovation bias (+1.35 dB), and z-score scaling gives it the smallest assumed error. A wet soil-moisture interpretation requires further evidence.
-  - Keeping 0.40–2.16 retains 80% of the obs and lowers the Desroziers error variance from 7.3 to 5.7 dB².
+  - Keeping 0.40–2.16 retains about 80% of the obs (79% over 2020–2022) and lowers the Desroziers error variance from 7.3 to 5.7 dB².
   - The z-score climatology is rebuilt on the screened obs.
   - Screen development uses Jan–Jun 2020 and scaling uses 2020–2022, overlapping evaluation. Disclose this and test the frozen screen on 2021–2022; this alone does not make the scaling climatology independent.
   - Desroziers absolute variances depend on gain and covariance assumptions. Physical interpretations of coherency tails require checking the metric definition and ancillary evidence.

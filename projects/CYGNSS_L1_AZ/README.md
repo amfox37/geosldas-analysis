@@ -103,6 +103,10 @@ figure-by-figure inventory behind
 `notebooks/final_dense075_coh05_omf_figures.ipynb`. Start here before reading
 the individual run notes below.
 
+**For the current `*_fixedop` runs,** see `l1_provenance_audit/REPORT.md` (Discover audit, 2026-11-30). It covers the L1 files each run read, the IGOT,
+QC, ranking and coherency settings, the July 2020 files, and the number of observations after each step. The `dense075_coh05` note above
+describes results from before the operator fix, which are invalid.
+
 ## ISMN In-Situ Validation
 
 Independent check of the `dense075_coh05` result (see below) against ISMN in-situ soil

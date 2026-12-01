@@ -82,6 +82,13 @@ gate (§4).
 
 July 2020 uses the pre-gate obs files that the runs actually read (`CYGNSS_L1_backup/Y2020_M07_pregate_20260629/`).
 
+**Added 2026-11-30 from the [provenance audit](../l1_provenance_audit/REPORT.md):**
+- **July 2020:** these files predate the surface-water and specular-point-in-DDM checks. Of the 16,356 July obs in the OL table, 2,028 have no
+  match in the current QC records. They probably fail one of those checks, but it is not known which. The coherency screen removed all the
+  unmatched obs from the L1 run. The effect on the results has not been tested.
+- **Number of obs:** the OL run has 470,737 L1 obs. The 470,719 analysed here is 18 fewer because `extract_obs_table.py` uses unrounded
+  times, so its join misses 18 obs at window edges.
+
 **Tile operator metrics** (step 2, `scripts/operator_skill/analyze.py`):
 - Spearman(O, H);
 - geometry-term skill, also partial with incidence removed;

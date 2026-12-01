@@ -377,7 +377,13 @@ def fig_domain():
     W, H = 6.4, 5.5
     fig = plt.figure(figsize=(W, H))
     ax = base_map(fig, [0.02, 0.17, 0.96, 0.81], (-118.2, -105.8, 29.0, 40.1))
-    n = tab.n_l1_obs.to_numpy(float); has = n > 0
+    # Observations assimilated in the L1 run (after every check). The L1 area used for evaluation is still set by the
+    # unscreened counts (tab.n_l1_obs >= 100).
+    n = np.nan_to_num(stats("DA", "L1").N_data.values[:, 12].astype(float))[tab.tile_axis_index.to_numpy()]; has = n > 0
+    close(n.sum(), 370533, 0.5, "assimilated L1 obs on the map")
+    inside = n[tab.in_l1_mask.astype(bool).to_numpy()]
+    print(f"assimilated L1 obs: {n.sum():.0f} on {has.sum()} tiles; {100 * inside.sum() / n.sum():.1f}% in the 552-tile L1 area, "
+          f"where the median is {np.median(inside):.0f} and the minimum is {inside.min():.0f} per tile")
     fill(ax, tab.com_lon[~has], tab.com_lat[~has], None, facecolor="0.88")
     pc = fill(ax, tab.com_lon[has], tab.com_lat[has], n[has], cmap="YlOrBr", norm=matplotlib.colors.Normalize(0, np.percentile(n[has], 98)))
     s = st[st.domain == "surface"].drop_duplicates("station_key"); r = st[st.domain == "rz"].drop_duplicates("station_key")
@@ -386,30 +392,41 @@ def fig_domain():
     ax.plot(r[lon], r[lat], "o", ms=5, mfc=INK, mec=INK, transform=ccrs.PlateCarree(), zorder=6, label="Root-zone site")
     ax.legend(loc="upper left", fontsize=14, framealpha=0.95, handletextpad=0.2)
     cb = fig.colorbar(pc, cax=fig.add_axes([0.14, 0.125, 0.72, 0.028]), orientation="horizontal", extend="max")
-    cb.ax.tick_params(labelsize=14); cb.set_label("L1 observations per tile, before coherency screen", fontsize=15)
+    cb.ax.tick_params(labelsize=14); cb.set_label("L1 observations assimilated per tile, 2020–2022", fontsize=15)
     save(fig, "slide06_domain")
 
 # ---------------------------------------------------------------- slide 6: L1 quality checks and selection
-# Rules: CYGNSS_operator observation_qc.py and quality_rank(); then cygl1_coherency_filter.py. Counts: L1 N_data, 2020-2022,
-# unscreened (monitored in the L3 run) and screened (assimilated in the L1 run).
+# Rules: CYGNSS_operator observation_qc.py and quality_rank(); cygl1_coherency_filter.py; GEOSldas qc_model_based_for_sat_sfmc.
 def fig_selection():
-    n = {arm: float(np.nansum(stats("DA", arm).N_data.values[:, 12])) / 1096 for arm in ("L3", "L1")}
-    close(n["L1"] * 1096, 370533, 1, "assimilated L1 obs"); close(n["L3"] * 1096, 469355, 1, "unscreened L1 obs")
+    # Counts for one area (the model domain): the reader's picks before and after the coherency screen, then what reaches
+    # ObsFcstAna, from the provenance audit on Discover (l1_provenance_audit/REPORT.md, sections 7-8). 1,095 days have data.
+    import re
+    audit = (PROJ / "l1_provenance_audit" / "results" / "attrib.out").read_text()
+    def row(run):
+        m = re.search(run + r": reader-selected (\d+) \| footprint leaves domain (\d+) \| no valid scaling clim (\d+) "
+                      r"\| other \(model screen\) (\d+) \| in output (\d+)", audit)
+        v = [int(x) for x in m.groups()]; assert v[0] - sum(v[1:4]) == v[4], run
+        return v
+    unscreened, screened = row("DA_L3_fixedop"), row("DA_L1_full_xc015_coh040216_fixedop")
+    for arm, v in (("L3", unscreened), ("L1", screened)):                 # same totals as our own GEOSldas statistics
+        close(float(np.nansum(stats("DA", arm).N_data.values[:, 12])), v[4], 0.5, f"{arm} L1 obs")
+    n = [unscreened[0] / 1095, screened[0] / 1095, screened[4] / 1095]
+    assert round(100 * n[1] / n[0]) == 79 and round(100 * n[2] / n[1]) == 80
     W, H = 6.2, 3.65
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
-    ax.text(0.05, 3.45, "Choosing the Level-1 observations", fontsize=18, fontweight="bold", color=C["L1"], va="center")
-    steps = [("1. Quality checks", "Including valid land, <1% water within\n5 km, SNR > 2 dB, incidence < 65°", None),
-             ("2. Best one per tile, every 3 h", "Fewest quality flags, then best score\n(mostly SNR, gain and incidence)", n["L3"]),
-             ("3. Coherency ratio 0.40–2.16", "Both tails have larger errors;\n79% of observations kept", n["L1"])]
-    assert round(100 * n["L1"] / n["L3"]) == 79
+    ax.text(0.05, 3.47, "Choosing the Level-1 observations", fontsize=18, fontweight="bold", color=C["L1"], va="center")
+    steps = [("1. Quality checks", "Including <1% water, SNR > 2 dB, incidence < 65°", None),
+             ("2. Best one per tile, every 3 h", "Fewest quality flags, then best score", n[0]),
+             ("3. Coherency ratio 0.40–2.16", "Both tails have larger errors; 79% kept", n[1]),
+             ("4. GEOSldas checks", "Removes rain, snow, near-freezing; 80% kept", n[2])]
     for k, (head, body, count) in enumerate(steps):
-        y = 2.22 - 1.09 * k
-        ax.add_patch(FancyBboxPatch((0.07, y), 4.55, 0.97, boxstyle="round,pad=0,rounding_size=0.1", fc="white", ec=C["L1"], lw=2))
-        ax.text(0.2, y + 0.80, head, fontsize=16, fontweight="bold", va="center")
-        ax.text(0.2, y + 0.33, body, fontsize=14, va="center", linespacing=1.15, color="#444444")
+        y = 2.46 - 0.81 * k
+        ax.add_patch(FancyBboxPatch((0.07, y), 4.72, 0.72, boxstyle="round,pad=0,rounding_size=0.1", fc="white", ec=C["L1"], lw=2))
+        ax.text(0.18, y + 0.51, head, fontsize=16, fontweight="bold", va="center")
+        ax.text(0.18, y + 0.20, body, fontsize=14, va="center", color="#444444")
         if count is not None:
-            ax.text(5.4, y + 0.60, f"~{round(count, -1):.0f}", fontsize=24, fontweight="bold", ha="center", va="center", color=C["L1"])
-            ax.text(5.4, y + 0.24, "per day", fontsize=14, ha="center", va="center", color=GREY)
+            ax.text(5.5, y + 0.45, f"~{5 * round(count / 5):.0f}", fontsize=22, fontweight="bold", ha="center", va="center", color=C["L1"])
+            ax.text(5.5, y + 0.13, "per day", fontsize=13, ha="center", va="center", color=GREY)
     save(fig, "slide06_l1_selection")
 
 # ---------------------------------------------------------------- slide 7: O-F

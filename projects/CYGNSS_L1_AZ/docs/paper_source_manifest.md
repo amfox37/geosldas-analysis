@@ -120,6 +120,7 @@ unaffected.
 
 | Path | Date | Content |
 |---|---|---|
+| `l1_provenance_audit/REPORT.md` | 2026-11-30 | **How the 2020–2022 L1 data were made (Discover audit).** Files each run read, IGOT settings, QC, ranking, daily limit, coherency screen, July 2020 files, number of obs after each step, and what was not checked. |
 | `docs/cygl1_operator_test_project_README.md` | 2026-09-28 | **Project overview:** bug and fix, build, table of all 9 fixed-operator experiments, layout, templates, scoring rule, gotchas. A copy of the project directory's README. |
 | `docs/cygl1_fixedop_2020_arm_comparison_report.md` | 2026-09-27/28 | **Main O-F results.** 7 arms in 2020 and 4 arms extended through 2022, vs a single unscaled OL with cross-masked scaled obs. Monthly, yearly and pooled tables; noise-vs-gain split (corr, α_opt). Best L1 arm: coherency filter + errstd 3.9. The spring degradation recurs every year, with a moving window and two mechanisms (signal collapse vs overshoot). Revised next steps. |
 | `runs/cygl1_fixedop_ismn_validation_2020_2022.md` | 2026-09-28 | **In-situ validation** over the L1 area (tiles with ≥100 L1 obs: 42 surface / 33 root-zone stations on 25 / 19 tiles), tile-cluster bootstrap. L1 improves root-zone R by +0.03 to +0.04 and beats L3; L3 is neutral. Bias/ubRMSE/RMSE. O-F restricted to the same tiles (L1 and L3 tie on Tb; L3's lead is ASCAT plus its own fit). SOILSCAPE per-tile section. L1 coverage limit (Arizona + 200 km). Appendix: all-station numbers (misleading). |

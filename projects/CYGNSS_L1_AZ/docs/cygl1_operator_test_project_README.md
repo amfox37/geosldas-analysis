@@ -108,6 +108,10 @@ CYGNSS_operator preprocessing region, `REGION=arizona`, `REGION_BUFFER_KM=200`) 
 It stops at about 106.8° W, so 238 of the 909 domain tiles (28%) and about 90 tiles north of 37.4° N get no L1 obs. That includes
 the Jornada and CO-Z1 SOILSCAPE sites. Re-preprocessing with a larger region was considered on 2026-09-28 and **not done**.
 
+**How the L1 data were made (audit, 2026-11-30):** see `l1_provenance_audit/REPORT.md` in the analysis repo. All four `*_fixedop` runs used the
+older July 2020 files, made before the surface-water and specular-point-in-DDM checks. The current `CYGNSS_L1/Y2020/M07` files were **not** used by these runs.
+The 900-per-day limit removed 42 tile-windows on three days in March 2020. 2021-03-24 has no usable L1 obs.
+
 ### The operator bug (fixed 2026-09-25)
 
 All AZ experiments up to 2026-09-25 were computed with a **defective L1 operator**
