@@ -255,7 +255,9 @@ def fig_paths():
 def fig_igot():
     W, H = 12.4, 4.75
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
-    y = 3.93
+    ax.text(0.08, 4.56, "IGOT: Improved Geometric Optics with Topography. Melebari et al. (2023), Remote Sens., doi:10.3390/rs15071880",
+            fontsize=14, va="center", color="#444444")
+    y = 3.55
     ax.text(0.08, y, r"$H = 10\,\log_{10}\,\Sigma$", fontsize=21, va="center")
     ax.text(1.62, y - 0.40, "pixels", fontsize=13, va="center", ha="center", color=GREY)
     items = [(1.40, r"$K$", "Footprint", "K"), (1.25, r"$A$", "Vegetation", "F"), (1.25, r"$G$", "Geometry", "F"), (1.50, r"$P(\mathrm{slope})$", "Slope match", "F"),
@@ -273,10 +275,10 @@ def fig_igot():
         d = 0.09 if down else -0.09
         ax.plot([x0, x0, x1, x1], [yb + d, yb, yb, yb + d], color=col, lw=2.2, solid_joinstyle="miter")
         ax.text((x0 + x1) / 2, yb - 0.18 if down else yb + 0.16, text, ha="center", va="center", fontsize=16, color=col, fontweight="bold")
-    bracket(pos[1][0], pos[5][1], 4.42, "σ$_0$ : IGOT scattering", INK, down=False)
-    bracket(pos[1][0], pos[4][1], 3.12, "F : fixed part of the scattering", TERM["F"])
-    bracket(pos[0][0], pos[4][1], 2.68, "c$_p$ = K × F : pixel weight, fixed for each observation", TERM["c"])
-    ax.text(sum(pos[5]) / 2, 2.98, "one per tile;\nchanges with model", ha="center", va="center", fontsize=14, color=TERM["R"], linespacing=1.15)
+    bracket(pos[1][0], pos[5][1], 4.03, "σ$_0$ : IGOT scattering", INK, down=False)
+    bracket(pos[1][0], pos[4][1], 2.74, "F : fixed part of the scattering", TERM["F"])
+    bracket(pos[0][0], pos[4][1], 2.30, "c$_p$ = K × F : pixel weight, fixed for each observation", TERM["c"])
+    ax.text(sum(pos[5]) / 2, 2.60, "one per tile;\nchanges with model", ha="center", va="center", fontsize=14, color=TERM["R"], linespacing=1.15)
     # three roughness scales (sketches, not to scale)
     t = np.linspace(0, 1, 400)
     prof = [0.24 * np.sin(2 * np.pi * 1.1 * t + 0.4) + 0.10 * np.sin(2 * np.pi * 2.7 * t),
@@ -284,10 +286,10 @@ def fig_igot():
             0.06 * np.sin(2 * np.pi * 13 * t) + 0.045 * np.sin(2 * np.pi * 21 * t + 0.7)]
     text = [("Terrain: ~30 m DEM", "sets delay (in K) and slope (in P)"), ("Slopes below the DEM: 0.4°", "sets the spread in P(slope)"),
             ("Microwave scale: 1 cm", "σ$_S$ in the small-scale loss")]
-    ax.text(0.08, 2.08, "Three roughness scales", fontsize=17, fontweight="bold", va="center")
+    ax.text(0.08, 1.74, "Three roughness scales", fontsize=17, fontweight="bold", va="center")
     for k, (q, (head, note)) in enumerate(zip(prof, text)):
-        x0 = 0.45 + 4.1 * k; base = 1.28
-        ax.fill_between(x0 + 3.3 * t, base - 0.40, base + q, color="#d9c7a8", lw=0); ax.plot(x0 + 3.3 * t, base + q, color="#6b4e1f", lw=2.5)
+        x0 = 0.45 + 4.1 * k; base = 1.13; xs, q = x0 + 0.4 + 2.5 * t, 0.75 * q
+        ax.fill_between(xs, base - 0.30, base + q, color="#d9c7a8", lw=0); ax.plot(xs, base + q, color="#6b4e1f", lw=2.3)
         ax.text(x0 + 1.65, 0.60, head, ha="center", va="center", fontsize=16, fontweight="bold")
         ax.text(x0 + 1.65, 0.24, note, ha="center", va="center", fontsize=14, color="#444444")
     save(fig, "slide04_igot")
