@@ -253,7 +253,7 @@ def fig_paths():
 # As coded in IGOT comp_sigma0 (Melebari et al. 2023, eqs. 46-47) with vegetation applied per tile in production.
 # Roughness values: run_config.ini of the bundled production group (sig_slope_deg = 0.4, sig_short = 0.01 m).
 def fig_igot():
-    W, H = 12.4, 4.75
+    W, H, BOT = 12.4, 4.75, 1.86           # BOT: bottom of the cropped figure, below the lowest bracket label
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
     ax.text(0.08, 4.56, "IGOT: Improved Geometric Optics with Topography. Melebari et al. (2023), Remote Sens., doi:10.3390/rs15071880",
             fontsize=14, va="center", color="#444444")
@@ -279,19 +279,8 @@ def fig_igot():
     bracket(pos[1][0], pos[4][1], 2.74, "F : fixed part of the scattering", TERM["F"])
     bracket(pos[0][0], pos[4][1], 2.30, "c$_p$ = K × F : pixel weight, fixed for each observation", TERM["c"])
     ax.text(sum(pos[5]) / 2, 2.60, "one per tile;\nchanges with model", ha="center", va="center", fontsize=14, color=TERM["R"], linespacing=1.15)
-    # three roughness scales (sketches, not to scale)
-    t = np.linspace(0, 1, 400)
-    prof = [0.24 * np.sin(2 * np.pi * 1.1 * t + 0.4) + 0.10 * np.sin(2 * np.pi * 2.7 * t),
-            0.16 * (t - 0.5) + 0.06 * np.sin(2 * np.pi * 4 * t) + 0.035 * np.sin(2 * np.pi * 7.3 * t + 1),
-            0.06 * np.sin(2 * np.pi * 13 * t) + 0.045 * np.sin(2 * np.pi * 21 * t + 0.7)]
-    text = [("Terrain: ~30 m DEM", "sets delay (in K) and slope (in P)"), ("Slopes below the DEM: 0.4°", "sets the spread in P(slope)"),
-            ("Microwave scale: 1 cm", "σ$_S$ in the small-scale loss")]
-    ax.text(0.08, 1.74, "Three roughness scales", fontsize=17, fontweight="bold", va="center")
-    for k, (q, (head, note)) in enumerate(zip(prof, text)):
-        x0 = 0.45 + 4.1 * k; base = 1.13; xs, q = x0 + 0.4 + 2.5 * t, 0.75 * q
-        ax.fill_between(xs, base - 0.30, base + q, color="#d9c7a8", lw=0); ax.plot(xs, base + q, color="#6b4e1f", lw=2.3)
-        ax.text(x0 + 1.65, 0.60, head, ha="center", va="center", fontsize=16, fontweight="bold")
-        ax.text(x0 + 1.65, 0.24, note, ha="center", va="center", fontsize=14, color="#444444")
+    # the "three roughness scales" row was cut to shorten the methods (2026-12-02); roughness values are on the backup slide
+    fig.set_size_inches(W, H - BOT); ax.set_position([0, 0, 1, 1]); ax.set_ylim(BOT, H)
     save(fig, "slide04_igot")
 
 # ---------------------------------------------------------------- slide 5: operator
