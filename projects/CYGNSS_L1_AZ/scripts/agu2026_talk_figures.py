@@ -409,7 +409,7 @@ def fig_selection():
     steps = [("1. Quality checks", "Including <1% water, SNR > 2 dB, incidence < 65°", None),
              ("2. Best one per tile, every 3 h", "Fewest quality flags, then best score", n[0]),
              ("3. Coherency ratio 0.40–2.16", "Both tails have larger errors; 79% kept", n[1]),
-             ("4. GEOSldas checks", "Removes rain, snow, near-freezing; 80% kept", n[2])]
+             ("4. GEOS LDAS checks", "Removes rain, snow, near-freezing; 80% kept", n[2])]
     for k, (head, body, count) in enumerate(steps):
         y = 2.46 - 0.81 * k
         ax.add_patch(FancyBboxPatch((0.07, y), 4.72, 0.72, boxstyle="round,pad=0,rounding_size=0.1", fc="white", ec=C["L1"], lw=2))
