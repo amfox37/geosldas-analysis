@@ -253,34 +253,33 @@ def fig_paths():
 # As coded in IGOT comp_sigma0 (Melebari et al. 2023, eqs. 46-47) with vegetation applied per tile in production.
 # Roughness values: run_config.ini of the bundled production group (sig_slope_deg = 0.4, sig_short = 0.01 m).
 def fig_igot():
-    W, H, BOT = 12.4, 4.75, 1.86           # BOT: bottom of the cropped figure, below the lowest bracket label
+    # Roughness-scale row cut 2026-12-02 (values are on the backup slide); layout then spread out vertically to fill the slide.
+    W, H = 12.4, 3.85
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
-    ax.text(0.08, 4.56, "IGOT: Improved Geometric Optics with Topography. Melebari et al. (2023), Remote Sens., doi:10.3390/rs15071880",
-            fontsize=14, va="center", color="#444444")
-    y = 3.55
-    ax.text(0.08, y, r"$H = 10\,\log_{10}\,\Sigma$", fontsize=21, va="center")
-    ax.text(1.62, y - 0.40, "pixels", fontsize=13, va="center", ha="center", color=GREY)
+    ax.text(0.08, 3.66, "IGOT: Improved Geometric Optics with Topography. Melebari et al. (2023), Remote Sens., doi:10.3390/rs15071880",
+            fontsize=15, va="center", color="#444444")
+    y, bh = 2.20, 0.92                     # box centre and height
+    ax.text(0.06, y, r"$H = 10\,\log_{10}\,\Sigma$", fontsize=22, va="center")
+    ax.text(1.66, y - 0.46, "pixels", fontsize=14, va="center", ha="center", color=GREY)
     items = [(1.40, r"$K$", "Footprint", "K"), (1.25, r"$A$", "Vegetation", "F"), (1.25, r"$G$", "Geometry", "F"), (1.50, r"$P(\mathrm{slope})$", "Slope match", "F"),
-             (1.75, r"$e^{-(q_z\sigma_S)^2}$", "Small-scale loss", "F"), (1.60, r"$\Gamma(m_v)=R_t$", "Soil reflectivity", "R")]
-    x, pos = 2.10, []
+             (1.75, r"$e^{-(q_z\sigma_S)^2}$", "Small-scale loss", "F"), (1.62, r"$\Gamma(m_v)=R_t$", "Soil reflectivity", "R")]
+    x, pos = 2.15, []
     for i, (w, sym, lab, key) in enumerate(items):
-        ax.add_patch(FancyBboxPatch((x, y - 0.36), w, 0.72, boxstyle="round,pad=0,rounding_size=0.1", lw=2.8, ec=TERM[key],
+        ax.add_patch(FancyBboxPatch((x, y - bh / 2), w, bh, boxstyle="round,pad=0,rounding_size=0.1", lw=3.0, ec=TERM[key],
                                     fc="#fff1e6" if key == "R" else "white"))
-        ax.text(x + w / 2, y, sym, ha="center", va="center", fontsize=20 if key != "R" else 18)
-        ax.text(x + w / 2, y - 0.54, lab, ha="center", va="center", fontsize=15, color=TERM[key], fontweight="bold")
+        ax.text(x + w / 2, y, sym, ha="center", va="center", fontsize=23 if key != "R" else 20)
+        ax.text(x + w / 2, y - bh / 2 - 0.24, lab, ha="center", va="center", fontsize=16, color=TERM[key], fontweight="bold")
         if i:
-            ax.text(x - 0.125, y, "×", ha="center", va="center", fontsize=20)
+            ax.text(x - 0.125, y, "×", ha="center", va="center", fontsize=21)
         pos.append((x, x + w)); x += w + 0.25
     def bracket(x0, x1, yb, text, col, down=True):
-        d = 0.09 if down else -0.09
-        ax.plot([x0, x0, x1, x1], [yb + d, yb, yb, yb + d], color=col, lw=2.2, solid_joinstyle="miter")
-        ax.text((x0 + x1) / 2, yb - 0.18 if down else yb + 0.16, text, ha="center", va="center", fontsize=16, color=col, fontweight="bold")
-    bracket(pos[1][0], pos[5][1], 4.03, "σ$_0$ : surface scattering", INK, down=False)
-    bracket(pos[1][0], pos[4][1], 2.74, "F : fixed part of the scattering", TERM["F"])
-    bracket(pos[0][0], pos[4][1], 2.30, "c$_p$ = K × F : pixel weight, fixed for each observation", TERM["c"])
-    ax.text(sum(pos[5]) / 2, 2.60, "one per tile;\nchanges with model", ha="center", va="center", fontsize=14, color=TERM["R"], linespacing=1.15)
-    # the "three roughness scales" row was cut to shorten the methods (2026-12-02); roughness values are on the backup slide
-    fig.set_size_inches(W, H - BOT); ax.set_position([0, 0, 1, 1]); ax.set_ylim(BOT, H)
+        d = 0.10 if down else -0.10
+        ax.plot([x0, x0, x1, x1], [yb + d, yb, yb, yb + d], color=col, lw=2.4, solid_joinstyle="miter")
+        ax.text((x0 + x1) / 2, yb - 0.21 if down else yb + 0.20, text, ha="center", va="center", fontsize=18, color=col, fontweight="bold")
+    bracket(pos[1][0], pos[5][1], y + bh / 2 + 0.32, "σ$_0$ : surface scattering", INK, down=False)
+    bracket(pos[1][0], pos[4][1], 1.08, "F : fixed part of the scattering", TERM["F"])
+    bracket(pos[0][0], pos[4][1], 0.42, "c$_p$ = K × F : pixel weight, fixed for each observation", TERM["c"])
+    ax.text(sum(pos[5]) / 2, 0.98, "one per tile;\nchanges with model", ha="center", va="center", fontsize=15, color=TERM["R"], linespacing=1.2)
     save(fig, "slide04_igot")
 
 # ---------------------------------------------------------------- slide 5: operator
