@@ -126,15 +126,19 @@ def block_ci(values, block, stat, seed=1):
 
 # other satellite references, 2 x 2 degree blocks (as in the IV/TC report)
 b2 = (np.floor(area.com_lat / 2) * 1000 + np.floor(area.com_lon / 2)).to_numpy()
-REF = [("ascat", "ASCAT", "d_iv_R_ascatH121_{}_minus_OL"), ("smap", "SMAP L3", "d_iv_R_smapL3_{}_minus_OL"),
-       ("tc", "Triple collocation", "d_tc_R2mod_{}_minus_OL")]
+# SMOS-IC (not assimilated by any arm) replaces SMAP L3, which is not independent of L3 (UCAR/CU is calibrated to SMAP).
+# SMOS-IC IV and TC (SMOS-IC + model + ASCAT H121): docs/iv_tc_az_figures/tc_smosic_per_tile.csv, built on Discover (ce92ac4).
+smos = pd.read_csv(PROJ / "docs" / "iv_tc_az_figures" / "tc_smosic_per_tile.csv").set_index("tile_axis_index")
+assert (smos.tile_id == iv.tile_id).all() and np.allclose(smos.com_lat, iv.com_lat)
+REF = [("ascat", iv, "d_iv_R_ascatH121_{}_minus_OL"), ("smos", smos, "d_iv_R_smosic_{}_minus_OL"),
+       ("tc", smos, "d_tc_R2mod_{}_minus_OL")]
 SAT = {}
-for key, _, col in REF:
+for key, src, col in REF:
     for arm in ("L1", "L3"):
-        x = iv.loc[area.tile_axis_index, col.format(arm)].to_numpy()[None, :]
+        x = src.loc[area.tile_axis_index, col.format(arm)].to_numpy()[None, :]
         SAT[key, arm] = block_ci(x, b2, lambda v: v[0].mean())
-for k, v in {("smap", "L1"): 0.0008, ("smap", "L3"): 0.0208, ("ascat", "L1"): -0.0025, ("ascat", "L3"): 0.0147,
-             ("tc", "L1"): -0.0070, ("tc", "L3"): 0.0349}.items():
+for k, v in {("smos", "L1"): -0.0027, ("smos", "L3"): 0.0182, ("ascat", "L1"): -0.0025, ("ascat", "L3"): 0.0147,
+             ("tc", "L1"): -0.0003, ("tc", "L3"): 0.0291}.items():      # SMOS values: domain means in the table's README
     close(SAT[k][0], v, 1e-4, f"satellite {k}")
 print("other satellites:", {k: tuple(np.round(v, 4)) for k, v in SAT.items()})
 
@@ -475,22 +479,23 @@ def fig_sat():
         m, lo, hi, n = SAT[key, arm]; sig = lo > 0 or hi < 0
         ax.errorbar(x, m, yerr=[[m - lo], [hi - m]], fmt="o", ms=14, color=C[arm], mfc=C[arm] if sig else "white", mew=2.5,
                     elinewidth=3, capsize=7, capthick=2.5, zorder=3)
-        up = (key, arm) == ("smap", "L1")                       # keep this label off the zero line
-        ax.text(x + 0.07, m + (0.0024 if up else 0), f"{m:+.3f}".replace("-", "−"), fontsize=16, va="center", color=INK)
-    for i, key in enumerate(("ascat", "smap")):
+        lab = "0.000" if abs(m) < 0.0005 else f"{m:+.3f}".replace("-", "−")
+        up = 0.0055 if (key, arm) == ("tc", "L1") else 0                 # keep this label off the zero line
+        ax.text(x + 0.07, m + up, lab, fontsize=16, va="center", color=INK)
+    for i, key in enumerate(("ascat", "smos")):
         for k, arm in enumerate(("L1", "L3")):
             pt(axA, i - 0.07 + (k - 0.5) * 0.44, key, arm)
     for k, arm in enumerate(("L1", "L3")):
         pt(axB, (k - 0.5) * 0.46, "tc", arm)
-    axA.axvspan(0.5, 1.55, color="#f1f1f1", lw=0, zorder=0); axB.set_facecolor("#f1f1f1")
-    nA, nS = (SAT[k, "L1"][3] for k in ("ascat", "smap")); nT = f'{SAT["tc", "L3"][3]}–{SAT["tc", "L1"][3]}'
-    axA.set_xlim(-0.5, 1.55); axA.set_xticks([0, 1], [f"vs ASCAT ({nA} tiles)", f"vs SMAP L3 ({nS} tiles)"], fontsize=17)
-    axB.set_xlim(-0.5, 0.65); axB.set_xticks([0], [f"ASCAT + SMAP L3 ({nT} tiles)"], fontsize=15)
+    nA, nS = (SAT[k, "L1"][3] for k in ("ascat", "smos"))
+    nT = f'{SAT["tc", "L3"][3]}' if SAT["tc", "L3"][3] == SAT["tc", "L1"][3] else f'{SAT["tc", "L3"][3]}–{SAT["tc", "L1"][3]}'
+    axA.set_xlim(-0.5, 1.55); axA.set_xticks([0, 1], [f"vs ASCAT ({nA} tiles)", f"vs SMOS-IC ({nS} tiles)"], fontsize=17)
+    axB.set_xlim(-0.5, 0.65); axB.set_xticks([0], [f"ASCAT + SMOS-IC ({nT} tiles)"], fontsize=15)
     for ax in (axA, axB):
         ax.axhline(0, color=INK, lw=1.4, zorder=1); ax.tick_params(axis="x", length=0); ax.spines["bottom"].set_visible(False)
         ax.yaxis.grid(True, color="0.85"); ax.set_axisbelow(True)
     axA.set_ylim(-0.012, 0.032); axB.set_ylim(-0.035, 0.065)
-    assert min(SAT[k, a][1] for k in ("ascat", "smap") for a in ("L1", "L3")) > -0.012 and max(SAT[k, a][2] for k in ("ascat", "smap") for a in ("L1", "L3")) < 0.032
+    assert min(SAT[k, a][1] for k in ("ascat", "smos") for a in ("L1", "L3")) > -0.012 and max(SAT[k, a][2] for k in ("ascat", "smos") for a in ("L1", "L3")) < 0.032
     assert min(SAT["tc", a][1] for a in ("L1", "L3")) > -0.035 and max(SAT["tc", a][2] for a in ("L1", "L3")) < 0.065
     axA.set_yticks([-0.01, 0, 0.01, 0.02, 0.03]); axB.set_yticks([-0.02, 0, 0.02, 0.04, 0.06])
     axA.set_ylabel("Change vs open loop")
@@ -583,8 +588,8 @@ SLIDES = [
      ["L1 root zone: 17 of 19 tiles improve; a few tiles supply much of the gain. Cause not yet known",
       "Small dots: tiles. Large: station mean, 95% interval (filled: excludes zero)"]),
     ("Against satellite soil moisture, L3 comes out ahead", "0:35", "slide09_satellite_references",
-     ["Grey: uses SMAP, which is not fully independent of L3 (UCAR/CU is calibrated to SMAP)",
-      "But L3 also wins against ASCAT alone. Filled: 95% interval excludes zero"]),
+     ["On average, over the tiles compared, L3 beats L1 against both ASCAT and SMOS-IC",
+      "SMOS-IC is not assimilated in any run. Filled: 95% interval excludes zero"]),
     ("L1 helps where CYGNSS tracks the model's soil moisture", "1:00", "slide10_where_l1_helps",
      ["High agreement: L1 beats L3 on SMAP Tb. Low agreement: L3 beats L1",
       "An association, not proof of cause: agreement is also higher at higher elevations"]),
