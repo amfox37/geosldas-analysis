@@ -24,6 +24,19 @@ before); LDAS.rc/lenkf.j/segmenting (monthly, s3208, 24 tasks, 1 h, allnccs) as 
 enabled, identical to the reference except EXPID; CAP.rc END_DATE 20200701. Configs mirrored in `runs/configs/`.
 Submit: `cd <dir>/run && sbatch lenkf.j` (both can run at once).
 
+**Changes from the reference config made at submit time (2026-12-12):**
+- `lenkf.j`: `--constraint="[mil|cas]"` -> `--constraint=mil` (Discover has no `cas` nodes now; sbatch rejects the old line).
+- Obs paths moved to the ops copies (`/discover/nobackup/projects/gmao/input/gmao_ops/obs/reanalysis/land/`):
+  SMOS fit 21-24 -> `SMOS/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/`; H SAF 49-51 ->
+  `ASCAT/metop_{a,b,c}/` (flists unchanged, ours in `land_da/ASCAT_SSM_CDR/flists/`); CYGNSS L3 54 ->
+  `CYGNSS/C2927902887-POCLOUD/`. Reason: our H121 2020-2024 files were tarred and deleted (2026-12-04/05), so the
+  first submit (jobs 59688847/8) aborted in `read_obs_sm_ASCAT_HSAF` (file not found). Input data unchanged for Jan-Jun 2020:
+  SMOS and CYGNSS L3 file lists + sizes identical to the old paths (CYGNSS L3 all 182 files byte-identical, SMOS ~1-in-40
+  sample byte-identical), every H SAF A/B/C flist entry present in ops. SMAP L1C (no ops land copy; already the SPL4SM
+  ops stream) and CYGNSS L1 (ours) unchanged. The CYGNSS `maskpath` contains a stray space (`CYG NSS`), as in the
+  reference; it has no effect (the CYGNSS reader's mask code is commented out).
+- Resubmitted as Z = job 59688928, M = job 59688929 after deleting the two write-once rc_out files from the failed start.
+
 ## Build (DONE 2026-12-12, job 59688426, COMPLETED in 12 min)
 Fresh checkout of GEOSldas `develop` in land_da, then `mepo clone`, then GridComp switched to the
 feature branch by hand. (NOT `land_da/GEOSldas_develop`, which is on another branch and whose
