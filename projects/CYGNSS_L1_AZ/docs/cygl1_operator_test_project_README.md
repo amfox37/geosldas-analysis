@@ -57,6 +57,23 @@ monitors that matter most, and ASCAT is secondary. In situ (ISMN) is used as a c
 - **fixedop:** run on the fixed-operator build.
 - **cross-masked:** DA and OL scored on exactly the same obs.
 
+## Update 2026-12-12: swe_incr bug in the fixedop DA arms; new build; packed runs
+
+- **Bug:** the build behind all `*_fixedop` runs (`install_backup_6a70b496`, GridComp 11dfdb1/cdfaaf4) left `swe_incr`
+  uninitialized in update_type 12 when no snow-cover obs are assimilated. The soil-moisture gate then randomly skipped
+  tiles: 2020-22 dropped share of in-ellipse tile updates = coh040216 20.4%, coh040216_err39 20.4%, DA_L3 14.3%,
+  DA_SMAP 11.5%. Fixed in GridComp 03543ad (on develop). `OLv8_M36_AZ_fixedop` (no updates) and the L1 scaling clim are
+  unaffected. Details: `meanonly_checks/README.md`.
+- **New build:** `/discover/nobackup/projects/land_da/GEOSldas_cygl1_c06a809/GEOSldas/install` (develop ed9ad91 +
+  GridComp c06a809, md5 753f97ab). **CYGNSS L1 = species 62** (H SAF 56-58, VIIRS 59-61); use the `*_c06a809` templates.
+- **New runs (Jan-Jun 2020, fixed build):** `DA_L1_full_xc015_coh040216_c06a809` (Z, z-score), `..._ScMO_c06a809` (M,
+  mean-only L1 scaling), `DA_SMAP_c06a809`, `DA_L3_c06a809`. Obs paths now on the gmao_ops copies (SMOS fit, H SAF
+  ASCAT, CYGNSS L3), because `land_da/ASCAT_SSM_CDR/H121` 2020-24 was tarred and deleted 2026-12-04/05.
+  `lenkf.j` constraint must be `mil` (no `cas` nodes now). Brief + results: geosldas-analysis
+  `projects/CYGNSS_L1_AZ/docs/discover_brief_cygl1_meanonly.md`.
+- **Packed:** the four buggy `*_fixedop` DA arms' output is in `<arm>/output/SMAP_EASEv2_M36_GLOBAL/_tars/`
+  (one tar per ana/diag/rs/rc_out per year, manifests, README); run/, scratch/, input/ kept. land_da 630k -> 506k inodes.
+
 ## Status (2026-10-12)
 
 The L1 operator bug was fixed on 2026-09-25 (details below). Everything since then was rerun from scratch on
