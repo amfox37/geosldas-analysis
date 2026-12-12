@@ -9,26 +9,35 @@ Inline, in one Discover session (build, then set up runs, then checks). Runs are
 user, so the session only prepares them. Phrase to type:
 `Run discover_brief_cygl1_meanonly.md; inline`
 Ask before sbatch/scancel, any rm/mv/cp of existing files, git push.
-**Status 2026-12-12: build submitted; do NOT set up or start runs until discussed with the user.**
+**Status 2026-12-12: build done (below); do NOT set up or start runs until discussed with the user.**
 
-## Build (done 2026-12-12, job 59688249)
-Fresh checkout in land_da (NOT `land_da/GEOSldas_develop`, which is on another branch and whose
+## Build (DONE 2026-12-12, job 59688426, COMPLETED in 12 min)
+Fresh checkout of GEOSldas `develop` in land_da, then `mepo clone`, then GridComp switched to the
+feature branch by hand. (NOT `land_da/GEOSldas_develop`, which is on another branch and whose
 `install/` and `install-*` dirs are used by HSAF CDR Test and M21C_testing runs; NOT the personal
-dnb34 checkout, storage rule):
+dnb34 checkout, storage rule.)
 
 | Item | Value |
 |---|---|
-| Checkout | `/discover/nobackup/projects/land_da/GEOSldas_cygl1_c06a809/GEOSldas` |
+| Checkout | `/discover/nobackup/projects/land_da/GEOSldas_cygl1_c06a809/GEOSldas` (~16k inodes incl. build) |
 | Install | `.../GEOSldas_cygl1_c06a809/GEOSldas/install/bin/` |
-| Top level | `feature/amfox/cygnss-ascat-hsaf-v8-regtest` @ `2450285` (env v5.25.0, MAPL v2.70.0) |
+| `GEOSldas.x` | md5 `753f97ab0e2917c24781eb72b3b595af` (2026-12-12 14:13) |
+| Top level | `develop` @ `ed9ad91` (env v5.28.0, cmake v4.56.0, GMAO_Shared v3.0.6, GEOS_Util v3.0.3, MAPL v2.70.0) |
 | `@GEOSldas_GridComp` | `feature/amfox/cygnss-ascat-hsaf-v8` @ `c06a809` (develop `ad3dfda` merged, L1 = species 62, mean-only scaling) |
-| `@GEOSgcm_GridComp` | `develop` @ `f0b04c38` (2026-12-09; moving branch, recorded for reproducibility) |
-| Build | `./parallel_build.csh -account s3208 -q debug -np -tmpdir .../GEOSldas_cygl1_c06a809/tmp` (Release, ifort, Baselibs 8.32.0; same as previous builds) |
+| `@GEOSgcm_GridComp` | `develop` @ `f0b04c38` (2026-12-09; moving branch, recorded for reproducibility; land code differs from the old build's `a47bca9b` only by a NAG build fix) |
+| Compiler / libs | ifort 2024.2, Release, flags identical to the old build; Baselibs **8.34.0** (old build 8.32.0) |
+| Build | `./parallel_build.csh -account s3208 -q debug -np -tmpdir .../GEOSldas_cygl1_c06a809/tmp` |
 
-To check: build log in `build/BUILD_LOG_DIR/`, `install/bin/GEOSldas.x` exists, md5. Report compiler
-warnings in `clsm_ensupd_read_obs.F90`, `cygnss_preprocessed_obs.F90`.
+Compiler warnings: 0 in `clsm_ensupd_read_obs.F90`, 0 in `cygnss_preprocessed_obs.F90`.
 
-Species table in the new `LDASsa_DEFAULT_inputs_ensupd.nml` (verified): H SAF ASCAT MetOp-A/B/C =
+Differences vs the build behind the reference run (`install_backup_6a70b496_20261026`): GridComp
+(develop `ad3dfda` merge + renumbering + mean-only option), top-level component tags (develop
+v21.0.0+ -> `ed9ad91`), Baselibs 8.32 -> 8.34. Check 1 (Z vs reference) measures their combined effect.
+(A first build from the `...-regtest` top-level branch at `2450285` failed at link,
+`-lGEOSlake_GridComp`, because that branch predated develop's lake sparse-checkout fix; that
+checkout was deleted.)
+
+Species table in the `LDASsa_DEFAULT_inputs_ensupd.nml` at `c06a809` (verified): H SAF ASCAT MetOp-A/B/C =
 56/57/58, VIIRS SCF = 59/60/61, **CYGNSS L1 = 62**, `N_obs_species_nml = 62`.
 
 ## Reference run (old build, old numbering)
