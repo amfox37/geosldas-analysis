@@ -9,5 +9,12 @@ git repo), as of 2026-09-28. See `../../docs/cygl1_operator_test_project_README.
 - `templates/<name>/`: exeinp templates and `LDASsa_SPECIAL_inputs_ens{upd,prop}.nml`. Each experiment's `NML_INPUT_PATH` points at
   one of these directories.
 
+Added 2026-12-12 (mean-only scaling test, see `../../docs/discover_brief_cygl1_meanonly.md`):
+`DA_L1_full_xc015_coh040216_c06a809` (Z, control) and `DA_L1_full_xc015_coh040216_ScMO_c06a809` (M, L1 scalename `ScMO_`).
+Set up with the NEW build (`land_da/GEOSldas_cygl1_c06a809`, CYGNSS L1 = species **62**); the templates are
+`DA_L1_full_xc015_coh040216` with the L1 block renumbered to 62. Jan-Jun 2020. `run/HISTORY.rc` edited after setup to enable
+`catch_progn_incr` and `inst3_1d_lndfcstana_Nt` (as in the reference run). The older templates use species 59 (L1) and must not
+be used with the new build without renumbering.
+
 The paths inside these files are absolute Discover paths (project dir, `scaling_params/`, obs dirs). If a config changes in the
 project dir, re-copy it here.

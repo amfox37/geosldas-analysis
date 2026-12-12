@@ -9,7 +9,20 @@ Inline, in one Discover session (build, then set up runs, then checks). Runs are
 user, so the session only prepares them. Phrase to type:
 `Run discover_brief_cygl1_meanonly.md; inline`
 Ask before sbatch/scancel, any rm/mv/cp of existing files, git push.
-**Status 2026-12-12: build done (below); do NOT set up or start runs until discussed with the user.**
+**Status 2026-12-12: build done; Z and M set up (below), NOT submitted. The user submits.**
+
+### Set-up runs (2026-12-12)
+| Run | Dir (under `/discover/nobackup/projects/land_da/cygl1_operator_test/`) | Template |
+|---|---|---|
+| Z | `DA_L1_full_xc015_coh040216_c06a809` | `templates/DA_L1_full_xc015_coh040216_c06a809` |
+| M | `DA_L1_full_xc015_coh040216_ScMO_c06a809` | `templates/DA_L1_full_xc015_coh040216_ScMO_c06a809` |
+
+Verified: `build` -> new install (md5 753f97ab); `run/LDASsa_SPECIAL_inputs_ensupd.nml` identical to the reference run's
+after renumbering 56 -> 62 (M differs only in the L1 scalename); special ensprop identical; DEFAULT ensupd unchanged for all
+active species and non-obs fields, DEFAULT ensprop differs only in a comment; `PERTURBATIONS: 1` (= rectangular grid, as
+before); LDAS.rc/lenkf.j/segmenting (monthly, s3208, 24 tasks, 1 h, allnccs) as in the reference; `HISTORY.rc` collections
+enabled, identical to the reference except EXPID; CAP.rc END_DATE 20200701. Configs mirrored in `runs/configs/`.
+Submit: `cd <dir>/run && sbatch lenkf.j` (both can run at once).
 
 ## Build (DONE 2026-12-12, job 59688426, COMPLETED in 12 min)
 Fresh checkout of GEOSldas `develop` in land_da, then `mepo clone`, then GridComp switched to the
