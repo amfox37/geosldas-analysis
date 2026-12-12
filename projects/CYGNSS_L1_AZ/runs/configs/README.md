@@ -16,5 +16,11 @@ Set up with the NEW build (`land_da/GEOSldas_cygl1_c06a809`, CYGNSS L1 = species
 `catch_progn_incr` and `inst3_1d_lndfcstana_Nt` (as in the reference run). The older templates use species 59 (L1) and must not
 be used with the new build without renumbering.
 
+Added 2026-12-12 (reruns after the uninitialized-`swe_incr` bug was found in the old 6a70b496 build, which dropped
+11-20% of soil-moisture updates in all four `*_fixedop` DA arms; fixed in GridComp 03543ad): `DA_SMAP_c06a809` and
+`DA_L3_c06a809`, Jan-Jun 2020, same new build, templates `DA_{SMAP,L3}_fullL1mon_c06a809` (= the fixedop templates with
+the L1 monitor block renumbered 59 -> 62 and SMOS / H SAF / CYGNSS L3 obs paths moved to the gmao_ops copies).
+The Z/M templates above got the same obs-path change. All new `lenkf.j` use `--constraint=mil` (no `cas` nodes now).
+
 The paths inside these files are absolute Discover paths (project dir, `scaling_params/`, obs dirs). If a config changes in the
 project dir, re-copy it here.

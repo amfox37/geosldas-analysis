@@ -37,6 +37,19 @@ Submit: `cd <dir>/run && sbatch lenkf.j` (both can run at once).
   reference; it has no effect (the CYGNSS reader's mask code is commented out).
 - Resubmitted as Z = job 59688928, M = job 59688929 after deleting the two write-once rc_out files from the failed start.
 
+### Results so far (2026-12-12)
+- **Check 1: Z is NOT 0-diff vs the reference.** Causes: (1) round-off from the first analysis; (2) H SAF 25 km thinning
+  (commit ea032a7, monitor-only); (3) **bug in the OLD build**: `swe_incr` uninitialized in update_type 12 when no
+  snow-cover obs are assimilated, so the soil-moisture gate randomly skipped tiles (fixed by 03543ad, on develop).
+  Dropped share of in-ellipse tile updates 2020-22: coh040216 20.4%, err39 20.4%, DA_L3 14.3%, DA_SMAP 11.5%.
+  OL unaffected (no updates). Details: `land_da/cygl1_operator_test/meanonly_checks/README.md`.
+- January vs OL (O-F std, (DA-OL)/OL, Tb / SM / L1): buggy ref -6.47 / -2.40 / -0.95; Z -6.90 / -2.48 / -1.15;
+  M -6.18 / -2.95 / -1.17.
+- Follow-ups: `DA_SMAP_c06a809`, `DA_L3_c06a809` (Jan-Jun 2020, fixed build) submitted; the four buggy `*_fixedop`
+  DA arms packed into per-year tars in `output/SMAP_EASEv2_M36_GLOBAL/_tars/` (packer job 59690107).
+- Scripts: `scripts/compare_runs_0diff.py` (0-diff check), `scripts/dropped_update_fraction.py` (bug impact),
+  `scripts/postproc_drivers/score_cygl1_arm.py` (vs OL, cross-mask).
+
 ## Build (DONE 2026-12-12, job 59688426, COMPLETED in 12 min)
 Fresh checkout of GEOSldas `develop` in land_da, then `mepo clone`, then GridComp switched to the
 feature branch by hand. (NOT `land_da/GEOSldas_develop`, which is on another branch and whose
