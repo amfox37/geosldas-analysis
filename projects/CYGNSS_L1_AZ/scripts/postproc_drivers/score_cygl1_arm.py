@@ -174,6 +174,12 @@ def main():
     ap.add_argument('--ol-expid', default=OL_EXPID)
     ap.add_argument('--start', default='20200101', help='yyyymmdd, default 20200101')
     ap.add_argument('--cap-end', default=None, help='yyyymmdd, optional cap on how far to score')
+    ap.add_argument('--obs-expid', default=None,
+                    help='take obs (obs_obs, obs_obsvar) from this experiment instead of the DA arm. '
+                         'DA and OL are then both scored on the 3-way cross-mask [DA, OL, OBS], with F/A '
+                         'from DA resp. OL, so both see exactly the same obs population (e.g. score a '
+                         'monitor-only L1 column of an SMAP/L3 arm against the mean-only arm\'s L1 obs). '
+                         'Use a distinct --arm-tag.')
     args = ap.parse_args()
 
     start_time = datetime.strptime(args.start, '%Y%m%d')
@@ -183,6 +189,23 @@ def main():
     if own_end is None or own_end <= start_time:
         print(f'{args.arm_tag}: no complete months yet, nothing to score')
         return
+
+    if args.obs_expid:
+        end = min(own_end,
+                  last_complete_month(args.ol_expid, start_time, cap_end),
+                  last_complete_month(args.obs_expid, start_time, cap_end))
+        da_tag = 'DA_paired_' + args.arm_tag
+        xmask_tag = 'OL_paired_monitor_xmask_' + args.arm_tag
+        obs_sup = load_exp(args.obs_expid)
+        obs_sup['use_obs'] = True
+        da_pkl = run_postproc([load_exp(args.da_expid, exptag=da_tag), load_exp(args.ol_expid), obs_sup],
+                              da_tag, start_time, end)
+        ol_pkl = run_postproc([load_exp(args.ol_expid, exptag=xmask_tag), load_exp(args.da_expid), obs_sup],
+                              xmask_tag, start_time, end)
+        print(f'obs from {args.obs_expid}; DA and OL on the same 3-way cross-mask')
+        print_comparison(args.arm_tag, da_pkl, ol_pkl)
+        return
+
     own_exp = load_exp(args.da_expid, exptag='DA_paired_' + args.arm_tag)
     da_pkl = run_postproc([own_exp], 'DA_paired_' + args.arm_tag, start_time, own_end)
 
