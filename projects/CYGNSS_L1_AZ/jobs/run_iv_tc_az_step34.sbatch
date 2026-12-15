@@ -59,3 +59,17 @@ python -u projects/iv_tc/scripts/compute_tc.py \
   --climatology-root "${OUT_ROOT}" \
   --output-root "${OUT_ROOT}" \
   --allow-missing
+
+# Optional SMOS-IC triplet (needs smosic in the step-2 SENSORS): WITH_SMOSIC=1.
+if [[ "${WITH_SMOSIC:-0}" == 1 ]]; then
+  echo "=== smosic: climatology, IV, TC smosic + model + ascat_h121 ==="
+  python -u projects/iv_tc/scripts/compute_climatology.py --start-date "${START_DATE}" --end-date "${END_DATE}" \
+    --sensor smosic --run "${ARM_NAME}" --pair-root "${OUT_ROOT}" --output-root "${OUT_ROOT}"
+  python -u projects/iv_tc/scripts/compute_iv.py --start-date "${START_DATE}" --end-date "${END_DATE}" \
+    --sensor smosic --run "${ARM_NAME}" --pair-root "${OUT_ROOT}" \
+    --climatology-root "${OUT_ROOT}" --output-root "${OUT_ROOT}"
+  python -u projects/iv_tc/scripts/compute_tc.py --start-date "${START_DATE}" --end-date "${END_DATE}" \
+    --primary-sensor smosic --secondary-sensor ascat_h121 --run "${ARM_NAME}" \
+    --pair-root "${OUT_ROOT}" --climatology-root "${OUT_ROOT}" \
+    --output-root "${OUT_ROOT}" --allow-missing
+fi

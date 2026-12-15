@@ -22,6 +22,15 @@ ARM_DIRS=(
   "${PROJ}/DA_L1_full_xc015_coh040216_fixedop"
   "${PROJ}/DA_L3_fixedop"
 )
+# Override with ARMS="NAME=EXP_ID NAME=EXP_ID ..." (EXP_ID = run dir under PROJ), e.g.
+#   sbatch --array=0-1 --export=ALL,ARMS="L1Z_c06a809=DA_L1_full_xc015_coh040216_c06a809 ..." run_iv_tc_az_step2.sbatch
+# Only add arms for which every reference sensor used is independent (not assimilated).
+if [[ -n "${ARMS:-}" ]]; then
+  ARM_NAMES=(); ARM_DIRS=()
+  for a in ${ARMS}; do ARM_NAMES+=("${a%%=*}"); ARM_DIRS+=("${PROJ}/${a#*=}"); done
+fi
+# Step-2 reference sensors (override with SENSORS="smap_l3 ascat_h121 smosic").
+SENSORS="${SENSORS:-smap_l3 ascat_h121}"
 
 ARM_IDX="${SLURM_ARRAY_TASK_ID:-${ARM_IDX:-}}"
 if [[ -z "${ARM_IDX}" || "${ARM_IDX}" -ge "${#ARM_NAMES[@]}" ]]; then

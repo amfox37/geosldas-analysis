@@ -29,10 +29,17 @@ module load python/GEOSpyD
 echo "arm=${ARM_NAME} run_dir=${ARM_DIR} ${START_DATE}..${END_DATE} -> ${OUT_ROOT}"
 mkdir -p "${OUT_ROOT}"
 
+SENSOR_ARGS=()
+for s in ${SENSORS}; do SENSOR_ARGS+=(--sensor "${s}"); done
+
+# Our land_da ASCAT_SSM_CDR/H121 2020-2024 files were tarred + deleted (2026-12-04/05). This root has
+# flists -> our ASCAT_SSM_CDR/flists and H121 -> the ops copy (gmao_ops/.../land/ASCAT/H121), same names.
+ASCAT_H121_ROOT="${ASCAT_H121_ROOT:-${PROJ}/iv_tc_output/ascat_h121_ops_root}"
+
 python -u projects/iv_tc/scripts/generate_daily_pairs.py \
   --start-date "${START_DATE}" \
   --end-date "${END_DATE}" \
-  --sensor smap_l3 \
-  --sensor ascat_h121 \
+  "${SENSOR_ARGS[@]}" \
+  --ascat-h121-root "${ASCAT_H121_ROOT}" \
   --run "${ARM_NAME}=${ARM_DIR}" \
   --output-root "${OUT_ROOT}"

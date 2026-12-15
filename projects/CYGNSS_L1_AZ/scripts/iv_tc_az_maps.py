@@ -38,6 +38,8 @@ GREY = "0.82"
 # run label -> (title, short label), in plotting order.  OL is the reference.
 RUNS = {"OL": "OL", "L1_filt275": "L1 (filter, errstd 2.75)", "L3": "L3-only"}
 REFERENCE = "OL"
+# SMAP DA is only a fair arm when SMAP L3 is not one of the references.
+SMAP_ARM = ("SMAP_fixedop", "SMAP Tb DA")
 
 
 # --------------------------------------------------------------------------- paths
@@ -326,20 +328,38 @@ def main(argv=None):
     p.add_argument("--end", default="20221231")
     p.add_argument("--tc-nmin", type=int, default=20)
     p.add_argument("--iv-nmin", type=int, default=100)
+    p.add_argument("--primary", default="smap_l3", choices=("smap_l3", "smosic"),
+                   help="TC primary and first IV reference (secondary is ascat_h121); "
+                        "smosic also adds the SMAP Tb DA arm")
+    p.add_argument("--arm", action="append", default=[], metavar="NAME=LABEL",
+                   help="add an arm (run label in the iv_tc output) to the default set; repeatable")
+    p.add_argument("--only-arms", action="store_true",
+                   help="use only OL plus the --arm arms, not the default set")
     a = p.parse_args(argv)
 
     import matplotlib
     matplotlib.use("Agg")
     tm = load_tile_map(a.tile_map)
+    if a.only_arms:
+        for r in [r for r in RUNS if r != REFERENCE]:
+            del RUNS[r]
+    elif a.primary != "smap_l3":
+        RUNS[SMAP_ARM[0]] = SMAP_ARM[1]
+    for spec in a.arm:
+        name, label = spec.split("=", 1)
+        RUNS[name] = label
     runs = tuple(RUNS)
-    tc, iv = load_all(a.root, tm, runs, a.start, a.end, a.tc_nmin, a.iv_nmin)
+    sensors = (a.primary, "ascat_h121")
+    tc, iv = load_all(a.root, tm, runs, a.start, a.end, a.tc_nmin, a.iv_nmin,
+                      primary=a.primary, sensors=sensors)
     a.out.mkdir(parents=True, exist_ok=True)
     fig_tc_baseline(tc, tm, REFERENCE, savepath=a.out / "tc_baseline_OL.png")
     for r in runs:
         if r == REFERENCE:
             continue
         fig_tc_delta(compare_tc(tc[REFERENCE], tc[r], tm, nmin=a.tc_nmin), RUNS[r], savepath=a.out / f"tc_delta_{r}.png")
-        fig_iv_delta(iv, tm, r, REFERENCE, RUNS[r], savepath=a.out / f"iv_delta_{r}.png")
+        fig_iv_delta(iv, tm, r, REFERENCE, RUNS[r], sensors=sensors,
+                     savepath=a.out / f"iv_delta_{r}.png")
     tab = summary_table(tc, iv, tm, runs, tc_nmin=a.tc_nmin, iv_nmin=a.iv_nmin)
     tab.to_csv(a.out / "iv_tc_summary.csv", index=False)
     print(tab.to_string(index=False))
