@@ -10,5 +10,11 @@ so run them from a copy placed in a working directory on Discover, not from the 
 2. `analyze.py 0.5`: build/test/stability/H139 tables -> `results.txt`, `results.npz`.
 3. `plots.py`: figures.
 
+Part 2 (impact of dropping the mask-4 filter):
+
+4. `accum2.slurm` -> `accum2.py counts2 42 --list tasks2.txt`: per month, per location and flag class sums
+   (SSM, backscatter40, noise) and Metop-B/C pair statistics, reader QC without the bsflag test.
+5. `phase1_analyze.py`, `phase1_climshift.py` -> `phase1_results.txt`; `phase1_plots.py` -> `figs/phase1.png`.
+
 Python: `/usr/local/other/GEOSpyD/25.3.1-0/2025-10-07/envs/py3.13/bin/python3 -I`.
 Report: `../../report/h139_static_rfi_mask_report.md`.
